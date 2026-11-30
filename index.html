@@ -521,7 +521,13 @@ function buildPatterns(){
 // pay rules per person: cfg.staff[].pay  {rule:'tier', base} | {rule:'cut', cut} | {rule:'fixed', fixed:{training, Physio, PhysioIns, Prehab, Osteo...}}
 function payOf(name,d){var p=staffT(name).pay||{};if(d&&p.periods&&p.periods.length){var x=p.periods.filter(function(q){return (!q.from||d>=q.from)&&(!q.to||d<=q.to)})[0];if(x){var o={},k;for(k in p)o[k]=p[k];for(k in x)o[k]=x[k];return o}}return p}   /* 24 Nov: pay.periods [{from,to,tiers...}] = a rule for some months only (probation), so past months keep their own rates */
 // per session pay for fixed-rate people (by service, PhysioIns = physio paid by insurance, training = any other session)
-function fixedPay(s){var r=payOf(s.trainer),f=r.fixed;if(osteoShare(s))return 0;if(r.rule!=='fixed'||!f)return 0;
+/* OWN CLIENTS of a trainer (Joe, 30 Nov): pay.own = what the center keeps per person per session ($8). His clients ("Client of Joe") pay the center like everyone;
+   he is paid their price per session minus that, session by session with the rest of his pay. pay.ownFrom = first day it counts. A session with only his own clients pays no flat rate on top. */
+function ownRule(s){var r=payOf(s.trainer,s.date);return r.own>0&&(!r.ownFrom||s.date>=r.ownFrom)?r:null}
+function ownSeat(s,c){var st=staffT(s.trainer),cl=clientById(c.cid);return !!(st.id&&cl&&cl.by===st.id)}
+function ownPay(s){var r=ownRule(s);if(!r)return 0;var v=0;s.clients.forEach(function(c){if(!deducts(c.att||'Present')||!ownSeat(s,c)||insSess(s,c))return;var p=pkgById(c.pkg);if(p&&p.total&&p.price>0)v+=Math.max(0,p.price/p.total-r.own)});return Math.round(v*100)/100}
+function ownOnly(s){if(!ownRule(s))return false;var l=s.clients.filter(function(c){return deducts(c.att||'Present')});return l.length>0&&l.every(function(c){return ownSeat(s,c)})}
+function fixedPay(s){var r=payOf(s.trainer),f=r.fixed;if(osteoShare(s))return 0;if(r.rule!=='fixed'||!f)return 0;if(ownOnly(s))return 0;
   if(s.clients.length&&s.clients.every(function(c){var p=pkgById(c.pkg);return p&&!(p.price>0)&&/assessment/i.test(p.type||'')}))return 0;
   if(s.clients.length&&s.clients.every(function(c){return insSess(s,c)}))return 0;   // insurance sessions: Majd is paid when the insurer pays   // free assessments pay nothing (Majd, 30 Oct)
   if(s.tab==='Physio'&&/insur/i.test(s.pay||'')&&f.PhysioIns!=null)return f.PhysioIns;if(f[s.tab]!=null)return f[s.tab];if(f.training!=null)return f.training;var k=Object.keys(f);return k.length===1?f[k[0]]:0}
@@ -541,7 +547,7 @@ function centerValue(s,c){if(melSvc(s.tab))return 0;if(osteoShare(s))return oste
 // INSURANCE (Majd, 31 Oct): an insured client (INSURANCE CLIENTS tab, e.g. NextCare) never owes us. Their physio and prehab sessions
 // count $0 when given; revenue and Majd's pay ($27 a session = what NextCare pays) count in the month NextCare pays the claim (about 90 days later).
 var INS={clients:[],claims:[],pkgs:{}},PAIDLOG={};
-var INSURERS=['Next Care','MedNet','Cumberland','La Medical','GlobeMed'];   // 16 Nov
+var INSURERS=['Next Care','MedNet','Cumberland','La Medical','GlobeMed','Best Assistance'];   // 16 Nov
 function insurers(){var l=INSURERS.slice();(INS.clients||[]).forEach(function(x){if(x.insurer&&l.indexOf(x.insurer)<0)l.push(x.insurer)});Object.keys(INS.pkgs||{}).forEach(function(k){var i=INS.pkgs[k].insurer;if(i&&l.indexOf(i)<0)l.push(i)});return l}
 function insPkg(pid){return pid&&(INS.pkgs||{})[pid]||null}   /* package sold on insurance: {insurer,pct} */
 function insOf(cid){var l=INS.clients||[];for(var i=0;i<l.length;i++)if(l[i].cid===cid)return l[i];return null}
@@ -552,10 +558,35 @@ function insSplit(s,c){var k=insPkg(c.pkg),p=k&&pkgById(c.pkg);if(k&&p&&p.total)
 function insMine(cid){var x=insOf(cid);return x&&x.price&&x.pct?Math.round(x.price*x.pct)/100:0}   /* client's share of one insured session */
 function insRate(cid){var x=insOf(cid);return x&&x.rate||((payOf('Majd').fixed||{}).PhysioIns)||27}
 function insPaidIn(from,to){return (INS.claims||[]).filter(function(c){return /paid/i.test(c.status||'')&&c.paidOn&&c.paidOn>=from&&c.paidOn<=to})}
-function insWaiting(){var due=0,n=0,paid=0,by={};SESS.forEach(function(s){if(s.date>T||!delivered(s))return;s.clients.forEach(function(c){if(!insSess(s,c)||!deducts(c.att||'Present'))return;var r=insSplit(s,c).ins;due+=r;n++;var k=s.date.slice(0,7);(by[k]=by[k]||{n:0,amt:0}).n++;by[k].amt+=r})});
-  // a month is settled by the claims paid for that month (claim month = month the sessions were given)
-  (INS.claims||[]).forEach(function(c){if(/paid/i.test(c.status||'')&&by[c.month])by[c.month].paid=(by[c.month].paid||0)+(c.paidAmount||0)});
-  var amt=0;Object.keys(by).forEach(function(k){by[k].left=Math.max(0,Math.round((by[k].amt-(by[k].paid||0))*100)/100);amt+=by[k].left});return {amt:Math.round(amt*100)/100,n:n,by:by}}
+/* 30 Nov (Majd): a package sold on insurance is claimed ONCE, when its last session is done; the insurer pays about 90 days after the papers go.
+   So insured packages wait per package (pk), older client-level insured sessions wait per month (by). Nothing here is cash until a claim is marked paid. */
+function claimPkgs(c){return String(c&&c.pkgs||'').split(/[,\s]+/).filter(Boolean)}
+function pkgClaim(pid){return (INS.claims||[]).filter(function(c){return claimPkgs(c).indexOf(pid)>=0})[0]||null}
+function insWaiting(){var n=0,by={},pk={},r2=function(v){return Math.round(v*100)/100};
+  SESS.forEach(function(s){if(s.date>T||!delivered(s))return;s.clients.forEach(function(c){if(!insSess(s,c)||!deducts(c.att||'Present'))return;var r=insSplit(s,c).ins,b;n++;
+    if(insPkg(c.pkg)){b=pk[c.pkg]=pk[c.pkg]||{n:0,amt:0,last:''};if(s.date>b.last)b.last=s.date}else{var k=s.date.slice(0,7);b=by[k]=by[k]||{n:0,amt:0}}
+    b.n++;b.amt+=r})});
+  // settled by the claims marked paid: a package claim settles its package, a month claim settles its month
+  (INS.claims||[]).forEach(function(c){if(!/paid/i.test(c.status||''))return;var ids=claimPkgs(c).filter(function(id){return pk[id]}),left=c.paidAmount||0;
+    if(!ids.length){if(by[c.month])by[c.month].paid=(by[c.month].paid||0)+left;return}
+    ids.forEach(function(id,i){var b=pk[id],take=i===ids.length-1?left:Math.min(left,Math.max(0,b.amt-(b.paid||0)));b.paid=(b.paid||0)+take;left-=take})});
+  var amt=0;[by,pk].forEach(function(g){Object.keys(g).forEach(function(k){var b=g[k];b.amt=r2(b.amt);b.left=Math.max(0,r2(b.amt-(b.paid||0)));amt+=b.left})});
+  return {amt:r2(amt),n:n,by:by,pk:pk}}
+function insPkgDone(p,b){return !!((p.total&&b.n>=p.total)||(p.status&&p.status!=='Active'&&b.n>0))}
+function insPkgState(pid,b){var p=pkgById(pid)||{},q=pkgClaim(pid);
+  if(q&&/paid/i.test(q.status||''))return [3,'Paid '+m2(q.paidAmount)+(q.paidOn?' on '+dayLabel(q.paidOn):'')];
+  if(q)return [1,'Claim sent'+(q.submitted?' '+dayLabel(q.submitted):'')+(q.expected?', money expected '+dayLabel(q.expected):'')];
+  if(insPkgDone(p,b))return [0,'Sessions finished: send the claim'];
+  return [2,'Session '+b.n+' of '+(p.total||'?')+', claim goes after the last one']}
+function insPkgTable(w){var ids=Object.keys(w.pk||{});if(!ids.length)return '';
+  var l=ids.map(function(id){var b=w.pk[id],p=pkgById(id)||{},st=insPkgState(id,b);return {id:id,b:b,p:p,k:st[0],t:st[1]}}).sort(function(a,b){return a.k-b.k||((a.p.name||'')<(b.p.name||'')?-1:1)});
+  return '<div class="h"><h2 style="font-size:17px">Insured packages</h2></div><div class="card tblwrap" style="margin-bottom:12px"><table class="tbl"><thead><tr><th>Client</th><th class="r">Sessions</th><th class="r">Still waiting</th></tr></thead><tbody>'+l.map(function(x){return '<tr data-pkgo="'+esc(x.id)+'" style="cursor:pointer"><td><b>'+esc(x.p.name||x.id)+'</b><div class="muted" style="font-size:13px">'+esc((insPkg(x.id)||{}).insurer||'Insurance')+' · '+x.t+'</div></td><td class="r num">'+x.b.n+(x.p.total?'/'+x.p.total:'')+'</td><td class="r num">'+money(x.b.left)+'</td></tr>'}).join('')+'</tbody></table></div>'}
+function insPkgRows(cid){var W=insWaiting().pk;return pkgsOfClient(cid).filter(function(p){return p.client===cid&&insPkg(p.id)&&!/cancel/i.test(p.status||'')}).sort(byStart).reverse().slice(0,6).map(function(p){var k=insPkg(p.id),b=W[p.id]||{n:0,amt:0},q=pkgClaim(p.id),st;
+  if(q&&/paid/i.test(q.status||''))st='<span class="pill p-good">Paid '+m2(q.paidAmount)+(q.paidOn?' '+dayLabel(q.paidOn):'')+'</span>';
+  else if(q)st='<span class="muted" style="font-size:13px">Sent '+(q.submitted?dayLabel(q.submitted):'')+' · '+m2(q.amount)+(q.expected?' · expected '+dayLabel(q.expected):'')+'</span> <button class="btn sec sm" data-ipd="'+esc(q.id)+'">Mark paid</button>';
+  else if(insPkgDone(p,b))st='<button class="btn sec sm" data-icp="'+esc(p.id)+'">'+ICON('i-check')+'Claim sent</button>';
+  else st='<span class="muted" style="font-size:13px">Claim after session '+(p.total||'?')+'</span>';
+  return '<div class="row" style="min-height:54px;flex-wrap:wrap"><div class="main"><b>'+esc(String(p.type||'').split(' (')[0])+' · '+esc(k.insurer)+'</b><span>'+b.n+' of '+(p.total||'?')+' sessions · insurance owes '+m2(b.amt||0)+'</span></div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">'+st+'</div></div>'}).join('')}
 // ROMY (assistant), same rules as the Owner Dashboard: fixed $200 a month + 7% of a new client's first training package
 // + 2% of their later training packages. A package counts in the month of its first session. Never single passes, $0 packages,
 // cancelled packages or Melanie's own clients. "New" = client number 99 and up. Rates live in the STAFF tab (romy row).
@@ -810,7 +841,7 @@ VIEWS.dash=function(){
    '<div class="kpis"><button class="kpi hero" data-drill="net" style="text-align:left"><span>Net profit</span><b class="num" style="color:'+(N.net>=0?'var(--good)':'var(--bad)')+'">'+money(N.net)+'</b><small>Delivered revenue minus trainer pay and expenses'+(M?'<br>'+dl('net',money):'')+'</small></button>'+
    '<div class="kpi hero" style="text-align:left"><span>You made (Majd)</span><b class="num" style="color:'+(N.mine>=0?'var(--good)':'var(--bad)')+'">'+money(N.mine)+'</b><small>Center profit '+money(N.net)+' + your sessions '+money(N.mjPay)+' + supplements profit '+money(N.posP)+(M?'<br>'+dl('mine',money):'')+'</small></div>'+tile('Delivered revenue',money(N.rev),'Sessions actually given','rev','rev',money)+tile('Cash collected',money(N.cash),'Paid on center packages started in this period','cash','cash',money)+tile('Trainer pay',money(N.pay),'Per your pay rules','pay','pay',money,true)+
    tile('Expenses',money(N.exp),N.expN+' entries','exp','exp',money,true)+'<button class="kpi" data-go="pay" style="text-align:left"><span>Late payments</span><b class="num">'+money(N.owed)+'</b><small>'+overdue().length+' clients</small></button>'+tile('Sessions',N.sessions,'Given in this period','sess','sessions')+
-   (N.insWait.n||N.insAmt?'<button class="kpi" data-drill="ins" style="text-align:left"><span>Waiting from insurance</span><b class="num">'+money(N.insWait.amt)+'</b><small>Not counted yet. '+(N.insAmt?money(N.insAmt)+' paid in this period':'Counts when NextCare pays')+'</small></button>':'')+'</div>'+
+   (N.insWait.n||N.insAmt?'<button class="kpi" data-drill="ins" style="text-align:left"><span>Waiting from insurance</span><b class="num">'+money(N.insWait.amt)+'</b><small>Not counted yet. '+(N.insAmt?money(N.insAmt)+' paid in this period':'Not cash yet. Counts when the insurer pays')+'</small></button>':'')+'</div>'+
    '<div class="h"><h2>Revenue by service</h2><small>Tap one</small></div><div class="card bars">'+Object.keys(N.byType).sort(function(a,b){return N.byType[b]-N.byType[a]}).map(function(k){return '<button data-drill="svc|'+esc(k)+'" style="display:block;width:100%;text-align:left">'+bar(k,N.byType[k],maxType,money(N.byType[k])+(M?' '+dTxt(N.byType[k]-(M.byType[k]||0)):''))+'</button>'}).join('')+'</div>'+
    '<div class="h"><h2>1:3 fill rate by hour</h2><small>Seats used of '+cap13+'</small></div><div class="card bars">'+Object.keys(N.hours).sort().map(function(h){var x=N.hours[h],pct=Math.round(x.seats/x.cap*100);return '<button data-drill="hour|'+h+'" style="display:block;width:100%;text-align:left">'+bar(hl(h),pct,100,pct+'%')+'</button>'}).join('')+'</div>'+
    '<div class="h"><h2>Trainers</h2><small>Tap a row</small></div><div class="card tblwrap"><table class="tbl"><thead><tr><th>Trainer</th><th class="r">Sessions</th><th class="r">Revenue</th><th class="r">Pay</th><th class="r">Margin</th></tr></thead><tbody>'+
@@ -841,8 +872,8 @@ function dashNums(R){
 // what one session earned the center and what it cost in trainer pay
 function sessCharged(s){var v=0;s.clients.forEach(function(c){if(deducts(c.att||'Present'))v+=centerValue(s,c)});return v}
 function sessPay(s,count){var r=payOf(s.trainer,s.date);
-  if(r.rule==='tier')return tier(count,r.tiers||(r.fixed&&r.fixed.tiers));
-  if(r.rule==='fixed')return fixedPay(s);
+  if(r.rule==='tier')return (ownOnly(s)?0:tier(count,r.tiers||(r.fixed&&r.fixed.tiers)))+ownPay(s);
+  if(r.rule==='fixed')return fixedPay(s)+ownPay(s);
   if(r.rule==='cut'){var cv=0,n=0;s.clients.forEach(function(c){if(deducts(c.att||'Present')&&!melSvc(s.tab)&&!isMel(c.cid)){cv+=centerValue(s,c);n++}});return n?Math.max(0,cv-melCut()):0}
   return 0}
 function sessRows(list,R){
@@ -872,8 +903,8 @@ function drill(key){var R=curRange(),N=dashNums(R),x=key.split('|'),k=x[0],v=x.s
      '<div class="note" style="margin-bottom:10px">'+ICON('i-cash')+'<span>A package counts in the month of its first session. '+R.newPct+'% on a new client\'s first training package (client '+R.from+' and up), '+R.recPct+'% on their later ones. Never single passes, $0 packages or '+esc(melName())+'\'s own clients.</span></div>'+
      (ro.list.length?'<div class="card tblwrap"><table class="tbl"><thead><tr><th>Package</th><th class="r">Price</th><th class="r">Bonus</th></tr></thead><tbody>'+ro.list.slice().sort(function(a,b){return a.date<b.date?-1:1}).map(function(x){return '<tr data-pkgo="'+x.p.id+'" style="cursor:pointer"><td><b>'+esc(x.p.name)+'</b><div class="muted" style="font-size:13px">'+esc(x.p.type.split(' (')[0])+' · first session '+dayLabel(x.date)+' · <b style="color:'+(x.isNew?'var(--good)':'var(--ink-2)')+'">'+(x.isNew?'NEW '+R.newPct+'%':'repeat '+R.recPct+'%')+'</b></div></td><td class="r num">'+money(x.p.price)+'</td><td class="r num">'+money(x.amt)+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty">No bonus package in this period.</div>')}
   else if(k==='ins'){title='Insurance · '+R.label;var w=N.insWait,ms=Object.keys(w.by).sort().reverse();
-    body='<div class="note" style="margin-bottom:10px">'+ICON('i-heart')+'<span>Insured clients pay their own % upfront: that part counts when the session is given. The insurer\'s part counts in the month it pays (about 90 days after the claim is sent), and Majd gets $'+((payOf('Majd').fixed||{}).PhysioIns||27)+' per session from it.</span></div>'+
-     '<div class="card tblwrap" style="margin-bottom:12px"><table class="tbl"><thead><tr><th>Sessions given in</th><th class="r">Sessions</th><th class="r">Still waiting</th></tr></thead><tbody>'+ms.map(function(m){return '<tr><td><b>'+monthName(m)+'</b>'+(w.by[m].paid?'<div class="muted" style="font-size:13px">'+money(w.by[m].paid)+' paid</div>':'')+'</td><td class="r num">'+w.by[m].n+'</td><td class="r num">'+money(w.by[m].left)+'</td></tr>'}).join('')+'</tbody></table></div>'+
+    body='<div class="note" style="margin-bottom:10px">'+ICON('i-heart')+'<span>Insured clients pay their own % upfront: that part counts when the session is given. The insurer\'s part is NOT cash yet: the claim goes out when the last session of the package is done, the insurer pays about 90 days later, and it counts in the month it pays. Majd gets $'+((payOf('Majd').fixed||{}).PhysioIns||27)+' per session from it.</span></div>'+
+     insPkgTable(w)+(ms.length?'<div class="h"><h2 style="font-size:17px">By month</h2></div>':'')+'<div class="card tblwrap" style="margin-bottom:12px"'+(ms.length?'':' hidden')+'><table class="tbl"><thead><tr><th>Sessions given in</th><th class="r">Sessions</th><th class="r">Still waiting</th></tr></thead><tbody>'+ms.map(function(m){return '<tr><td><b>'+monthName(m)+'</b>'+(w.by[m].paid?'<div class="muted" style="font-size:13px">'+money(w.by[m].paid)+' paid</div>':'')+'</td><td class="r num">'+w.by[m].n+'</td><td class="r num">'+money(w.by[m].left)+'</td></tr>'}).join('')+'</tbody></table></div>'+
      '<div class="h"><h2 style="font-size:17px">Claims</h2></div>'+((INS.claims||[]).length?'<div class="card tblwrap"><table class="tbl"><tbody>'+INS.claims.map(function(c){return '<tr><td><b>'+esc(c.name)+'</b><div class="muted" style="font-size:13px">'+esc(c.insurer)+' · '+esc(c.month)+' · '+c.sessions+' sessions'+(c.expected?' · expected '+dayLabel(c.expected):'')+'</div></td><td class="r num">'+money(c.amount)+'<div class="muted" style="font-size:12px">'+esc(c.status||'Sent')+(c.paidOn?' '+dayLabel(c.paidOn):'')+'</div></td></tr>'}).join('')+'</tbody></table></div>':'<div class="empty">No claim sent yet.</div>')}
   else if(k==='cash'){title='Cash collected · '+R.label;var ps=PKGS.filter(function(p){return p.start>=R.from&&p.start<=R.to&&!melSvc(p.kind)&&!isMel(p.client)});
     body='<div class="card tblwrap"><table class="tbl"><thead><tr><th>Package</th><th class="r">Paid</th><th class="r">Price</th></tr></thead><tbody>'+ps.map(function(p){return '<tr data-pkgo="'+p.id+'" style="cursor:pointer"><td><b>'+esc(p.name)+'</b><div class="muted" style="font-size:13px">'+esc(p.type)+' · '+dayLabel(p.start)+'</div></td><td class="r num">'+money(p.paid||0)+'</td><td class="r num">'+money(p.price)+'</td></tr>'}).join('')+'</tbody></table></div>'}
@@ -902,7 +933,7 @@ function briefOf(N,M,C2){var out=[],ks=Object.keys(N.byType).sort(function(a,b){
     out.push('Against '+esc(C2.short)+': net '+(N.net>=M.net?'up ':'down ')+money(Math.abs(N.net-M.net))+', revenue '+(N.rev>=M.rev?'up ':'down ')+money(Math.abs(N.rev-M.rev))+', '+(N.sessions-M.sessions>=0?'+':'')+(N.sessions-M.sessions)+' sessions.');
     if(up.length)out.push('<b>Pushed more:</b> '+up.map(function(x){return esc(x[0])+' +'+money(x[1])}).join(', ')+'.');
     if(down.length)out.push('<b>Sold less:</b> '+down.map(function(x){return esc(x[0])+' −'+money(-x[1])}).join(', ')+'.')}
-  if(N.insWait.amt)out.push('<b>Waiting from insurance:</b> '+money(N.insWait.amt)+' for '+N.insWait.n+' sessions given. Not in these numbers until NextCare pays.');
+  if(N.insWait.amt)out.push('<b>Waiting from insurance:</b> '+money(N.insWait.amt)+' for '+N.insWait.n+' sessions given. Not cash yet and not in these numbers until the insurer pays.');
   var low=ks.filter(function(k){return N.byType[k]/tot<0.05});if(low.length)out.push('<b>Barely selling:</b> '+low.map(esc).join(', ')+' (under 5% of revenue each).');
   var neg=Object.keys(N.byTrainer).filter(function(k){var t=N.byTrainer[k];return !t.asst&&t.rev<t.pay});
   if(N.romy&&N.romy.total)out.push('<b>'+esc(N.romy.name)+':</b> '+money(N.romy.total)+' ('+money(N.romy.fixed)+' fixed + '+money(N.romy.bonus)+' bonus on '+N.romy.list.length+' package'+(N.romy.list.length===1?'':'s')+').');if(neg.length)out.push('<b>Paid more than they brought in:</b> '+neg.map(function(k){var t=N.byTrainer[k];return esc(k)+' ('+money(t.pay-t.rev)+')'}).join(', ')+'. Tap the row in Trainers to see which sessions.');
@@ -914,14 +945,14 @@ function bar(l,v,max,txt){return '<div class="bar" title="'+esc(l)+': '+esc(txt)
 // month to date per trainer: delivered sessions, revenue, the cut trainer's own clients vs her service, fixed per-session pay
 function monthByTrainer(monthStart,to){var by={};to=to||T;
   SESS.filter(function(s){return s.date>=monthStart&&s.date<=to&&s.date<=upTo()&&delivered(s)}).forEach(function(s){
-    var t=by[s.trainer]=by[s.trainer]||{sessions:0,rev:0,melPay:0,own:0,fixed:0,d:monthStart,attended:0};t.sessions++;if(s.clients.some(function(c){return (c.att||'Present')==='Present'}))t.attended=(t.attended||0)+1;t.fixed+=fixedPay(s);
+    var t=by[s.trainer]=by[s.trainer]||{sessions:0,rev:0,melPay:0,own:0,fixed:0,d:monthStart,attended:0};t.sessions++;if(s.clients.some(function(c){return (c.att||'Present')==='Present'}))t.attended=(t.attended||0)+1;t.fixed+=fixedPay(s);var op=ownPay(s);if(op)t.ownPay=Math.round(((t.ownPay||0)+op)*100)/100;if(ownOnly(s))t.ownOnly=(t.ownOnly||0)+1;
     var v=0,centerV=0,centerN=0;s.clients.forEach(function(c){if(!deducts(c.att||'Present'))return;var x=centerValue(s,c);v+=x;
       if(!melSvc(s.tab)&&!isMel(c.cid)){centerV+=x;centerN++}else t.own++});
     t.rev+=v;if(centerN)t.melPay+=Math.max(0,centerV-melCut())});
   bringBonus(by,monthStart,to);
   return by}
 function trainerPay(name,t){return trainerPayBase(name,t)+(t&&t.bring||0)}   /* + the bonus on packages of clients he brought (24 Nov) */
-function trainerPayBase(name,t){var r=payOf(name,t&&t.d);if(r.rule==='tier'){var n=r.presentOnly?(t.attended||0):t.sessions;return n*tier(n,r.tiers||(r.fixed&&r.fixed.tiers))+(r.base||0)}   /* presentOnly (Simon, 24 Nov): only sessions where a client attended are paid */if(r.rule==='cut')return t.melPay;if(r.rule==='fixed')return t.fixed;return 0}
+function trainerPayBase(name,t){var r=payOf(name,t&&t.d),o=(t&&t.ownPay)||0;if(r.rule==='tier'){var n=Math.max(0,(r.presentOnly?(t.attended||0):t.sessions)-(t.ownOnly||0));return n*tier(n,r.tiers||(r.fixed&&r.fixed.tiers))+(r.base||0)+o}   /* presentOnly (Simon, 24 Nov): only sessions where a client attended are paid. own (Joe, 30 Nov): his own clients pay him their price minus the center's part */if(r.rule==='cut')return t.melPay;if(r.rule==='fixed')return t.fixed+o;return 0}
 // CLIENT OF a trainer (24 Nov): he earns pay.bring % of what that client PAYS on 1:1 / 1:2 / 1:3 packages (first one and renewals), in the month it is paid (boot paidLog)
 // CLIENT OF (24 Nov): Wellbe (default), Melanie (her own client, is_mel) or a trainer (brought_by: his bonus on what the client pays)
 function clientOfVal(c){return c&&c.mel?'mel':(c&&c.by)||''}
@@ -1208,7 +1239,7 @@ ACTIONS.week=function(){
 // INSURANCE on the client sheet (owner and front desk, 14 Nov): insurer, session price and the % the client pays upfront.
 // The insurer pays the rest. Claims: one per month of sessions, sent after the month ends; the insurer pays about 90 days after.
 function m2(n){n=Math.round((+n||0)*100)/100;return '$'+(n%1?n.toFixed(2):n)}
-function insMonths(cid){var by={};SESS.forEach(function(s){if(s.date>T||!delivered(s))return;s.clients.forEach(function(x){if(x.cid!==cid||!insSess(s,x)||!deducts(x.att||'Present'))return;var k=s.date.slice(0,7);var b=by[k]=by[k]||{n:0,pk:{},amt:0};b.n++;b.amt=Math.round((b.amt+insSplit(s,x).ins)*100)/100;if(x.pkg)b.pk[x.pkg]=1})});return by}
+function insMonths(cid){var by={};SESS.forEach(function(s){if(s.date>T||!delivered(s))return;s.clients.forEach(function(x){if(x.cid!==cid||!insSess(s,x)||insPkg(x.pkg)||!deducts(x.att||'Present'))return;var k=s.date.slice(0,7);var b=by[k]=by[k]||{n:0,pk:{},amt:0};b.n++;b.amt=Math.round((b.amt+insSplit(s,x).ins)*100)/100;if(x.pkg)b.pk[x.pkg]=1})});return by}
 function insSplitText(price,pct){price=+price||0;pct=Math.max(0,Math.min(100,+pct||0));if(!price)return 'Put the session price to see the split.';
   return 'Per session: client pays <b>'+m2(price*pct/100)+'</b> upfront ('+pct+'%), insurance pays <b>'+m2(price*(100-pct)/100)+'</b> about 90 days after the claim.'}
 function insFromPkgs(cid){var l=pkgsOfClient(cid).filter(function(p){return p.client===cid&&insPkg(p.id)}).sort(byStart);if(!l.length)return null;var k=insPkg(l[l.length-1].id);return {cid:cid,insurer:k.insurer,member:'',notes:'',pct:k.pct,price:0,rate:0,fromPkg:1}}
@@ -1219,7 +1250,7 @@ function insClientBox(c){var x=insOf(c.id)||insFromPkgs(c.id),cm=T.slice(0,7);
    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sec sm" id="insSave">'+ICON('i-check')+(x?'Save insurance':'Add insurance')+'</button>'+(x?'<button class="btn sec sm" id="insDel" style="color:var(--bad)">'+ICON('i-x')+'Not insured anymore</button>':'')+'</div>';
   var rows='';
   if(x){var by=insMonths(c.id),cl=(INS.claims||[]).filter(function(q){return q.cid===c.id}),ks={};Object.keys(by).forEach(function(k){ks[k]=1});cl.forEach(function(q){ks[q.month]=1});
-    rows=Object.keys(ks).sort().reverse().slice(0,6).map(function(k){var b=by[k]||{n:0},q=cl.filter(function(z){return z.month===k})[0],st;
+    rows=insPkgRows(c.id)+Object.keys(ks).filter(function(k){return (by[k]&&by[k].n)||cl.some(function(z){return z.month===k&&!claimPkgs(z).some(insPkg)})}).sort().reverse().slice(0,6).map(function(k){var b=by[k]||{n:0},q=cl.filter(function(z){return z.month===k&&!claimPkgs(z).some(insPkg)})[0],st;
       if(q&&/paid/i.test(q.status||''))st='<span class="pill p-good">Paid '+m2(q.paidAmount)+(q.paidOn?' '+dayLabel(q.paidOn):'')+'</span>';
       else if(q)st='<span class="muted" style="font-size:13px">Sent '+(q.submitted?dayLabel(q.submitted):'')+' · '+m2(q.amount)+(q.expected?' · expected '+dayLabel(q.expected):'')+'</span> <button class="btn sec sm" data-ipd="'+esc(q.id)+'">Mark paid</button>';
       else if(k<cm&&b.n)st='<button class="btn sec sm" data-icl="'+k+'">'+ICON('i-check')+'Claim sent</button>';
@@ -1244,6 +1275,14 @@ function bindInsBox(c){if(!$('#insSave'))return;var x=insOf(c.id)||insFromPkgs(c
     var ex=function(){$('#icx span').innerHTML='Expected payment: <b>'+dayLabel(ymd(addDays(dOf($('#icd').value||T),90)))+'</b> (90 days after it was sent).'};$('#icd').oninput=ex;ex();
     $('#doIc').onclick=function(){var a=+$('#ica').value||0;if(!(a>0)){toast('Amount needed');return}closeSheet();
       save('app_ins_submit',{cid:c.id,name:c.name,insurer:x.insurer,month:k,sessions:m.n,amount:a,submitted:$('#icd').value||T,ref:$('#icr').value.trim(),pkgs:Object.keys(m.pk).join(', ')},null,true).then(function(j){toast('Claim saved. '+x.insurer+' should pay by '+dayLabel(j.expected))})}}});
+  $$('[data-icp]').forEach(function(b){b.onclick=function(){var pid=b.dataset.icp,p=pkgById(pid),k=insPkg(pid),w=insWaiting().pk[pid]||{n:0,amt:0,last:T};if(!p||!k)return;
+    openSheet('Claim sent','<div class="card" style="padding:12px 14px;margin-bottom:12px"><b>'+esc(c.name)+' · '+esc(k.insurer)+'</b><div class="muted" style="font-size:14px">'+esc(String(p.type||'').split(' (')[0])+' · '+w.n+' insured sessions</div></div>'+
+     '<div class="two"><div class="field"><label for="icd">Papers sent on</label><input id="icd" type="date" value="'+T+'"></div><div class="field"><label for="ica">Amount claimed ($)</label><input id="ica" type="number" inputmode="decimal" min="0" step="0.01" value="'+w.amt+'"></div></div>'+
+     '<div class="field"><label for="icr">Claim reference <span class="muted" style="font-weight:500">(optional)</span></label><input id="icr" type="text"></div><div class="note" id="icx">'+ICON('i-cal')+'<span></span></div>',
+     '<button class="btn ok full" id="doIc">'+ICON('i-check')+'Save claim</button>');
+    var ex=function(){$('#icx span').innerHTML='Expected payment: <b>'+dayLabel(ymd(addDays(dOf($('#icd').value||T),90)))+'</b> (90 days after the papers went). It stays out of your numbers until you mark it paid.'};$('#icd').oninput=ex;ex();
+    $('#doIc').onclick=function(){var a=+$('#ica').value||0;if(!(a>0)){toast('Amount needed');return}closeSheet();
+      save('app_ins_submit',{cid:c.id,name:c.name,insurer:k.insurer,month:(w.last||T).slice(0,7),sessions:w.n,amount:a,submitted:$('#icd').value||T,ref:$('#icr').value.trim(),pkgs:pid,pkg:pid},null,true).then(function(j){toast('Claim saved. '+k.insurer+' should pay by '+dayLabel(j.expected))})}}});
   $$('[data-ipd]').forEach(function(b){b.onclick=function(){var q=(INS.claims||[]).filter(function(z){return z.id===b.dataset.ipd})[0];if(!q)return;
     openSheet('Insurance paid','<div class="card" style="padding:12px 14px;margin-bottom:12px"><b>'+esc(c.name)+' · '+esc(q.insurer)+'</b><div class="muted" style="font-size:14px">'+monthName(q.month)+' claim · '+q.sessions+' sessions · '+m2(q.amount)+' claimed</div></div>'+
      '<div class="two"><div class="field"><label for="ipa">Amount received ($)</label><input id="ipa" type="number" inputmode="decimal" min="0" step="0.5" value="'+q.amount+'"></div><div class="field"><label for="ipdd">Received on</label><input id="ipdd" type="date" value="'+T+'"></div></div>'+
@@ -1484,7 +1523,7 @@ ACTIONS.recurring=function(){
 ACTIONS.inventory=function(){openSheet('Inventory','<div class="list">'+INVENTORY.map(function(i){return '<div class="row"><div class="main"><b>'+esc(i.p)+'</b><span>Sells at $'+i.price+'</span></div><span class="pill '+(i.left<=1?'p-warn':'p-mute')+'">'+i.left+' left</span></div>'}).join('')+'</div>')};
 ACTIONS.payroll=function(){
   var monthStart=ymd(new Date(TODAY.getFullYear(),TODAY.getMonth(),1)),by=monthByTrainer(monthStart);
-  openSheet('Payroll','<p class="muted" style="margin-bottom:10px">Month to date, from your pay rules. Final once every session is marked.</p><div class="card tblwrap"><table class="tbl"><thead><tr><th>Trainer</th><th class="r">Sessions</th><th>Rule</th><th class="r">Pay</th></tr></thead><tbody>'+Object.keys(by).map(function(k){var r=payOf(k,by[k].d),rule=r.rule==='tier'?('Tier $'+tier(by[k].sessions,r.tiers||(r.fixed&&r.fixed.tiers))+(r.base?' + $'+r.base+' base':'')):r.rule==='cut'?'Center clients: price minus $'+(r.cut||0)+'/session. Her own clients and '+svcKeys().filter(melSvc).join(', ')+': paid to her directly, $0 here':r.rule==='fixed'?fixedText(r.fixed):'No pay rule';if(by[k].bring)rule+=' + '+r.bring+'% of '+by[k].bringN+' paid package'+(by[k].bringN>1?'s':'')+' of his clients ('+money(by[k].bring)+')';return '<tr><td><b>'+esc(k)+'</b></td><td class="r num">'+by[k].sessions+'</td><td>'+rule+'</td><td class="r num">'+money(trainerPay(k,by[k]))+'</td></tr>'}).join('')+(function(){var ro=romyPay(monthStart,T);return '<tr><td><b>'+esc(ro.name)+'</b></td><td class="r num">-</td><td>'+money(ro.R.base)+' fixed + '+ro.R.newPct+'% new / '+ro.R.recPct+'% repeat packages ('+ro.list.length+')</td><td class="r num">'+money(ro.total)+'</td></tr>'})()+'</tbody></table></div>')};
+  openSheet('Payroll','<p class="muted" style="margin-bottom:10px">Month to date, from your pay rules. Final once every session is marked.</p><div class="card tblwrap"><table class="tbl"><thead><tr><th>Trainer</th><th class="r">Sessions</th><th>Rule</th><th class="r">Pay</th></tr></thead><tbody>'+Object.keys(by).map(function(k){var r=payOf(k,by[k].d),rule=r.rule==='tier'?('Tier $'+tier(by[k].sessions,r.tiers||(r.fixed&&r.fixed.tiers))+(r.base?' + $'+r.base+' base':'')):r.rule==='cut'?'Center clients: price minus $'+(r.cut||0)+'/session. Her own clients and '+svcKeys().filter(melSvc).join(', ')+': paid to her directly, $0 here':r.rule==='fixed'?fixedText(r.fixed):'No pay rule';if(by[k].ownPay)rule+=' + his own clients: their price minus $'+r.own+' a person per session ('+money(by[k].ownPay)+')';if(by[k].bring)rule+=' + '+r.bring+'% of '+by[k].bringN+' paid package'+(by[k].bringN>1?'s':'')+' of his clients ('+money(by[k].bring)+')';return '<tr><td><b>'+esc(k)+'</b></td><td class="r num">'+by[k].sessions+'</td><td>'+rule+'</td><td class="r num">'+money(trainerPay(k,by[k]))+'</td></tr>'}).join('')+(function(){var ro=romyPay(monthStart,T);return '<tr><td><b>'+esc(ro.name)+'</b></td><td class="r num">-</td><td>'+money(ro.R.base)+' fixed + '+ro.R.newPct+'% new / '+ro.R.recPct+'% repeat packages ('+ro.list.length+')</td><td class="r num">'+money(ro.total)+'</td></tr>'})()+'</tbody></table></div>')};
 
 
 /* ---------- trainer notes ---------- */
