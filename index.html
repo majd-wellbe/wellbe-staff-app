@@ -172,6 +172,7 @@ button.row:hover{border-color:var(--ink-3)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.two>*{min-width:0}
 input[type=date],input[type=time]{min-width:0;width:100%;max-width:100%;-webkit-appearance:none;appearance:none}
 .note{font-size:13.5px;padding:10px 12px;border-radius:12px;display:flex;gap:8px;align-items:flex-start}
+.ckbar{max-width:760px;margin:12px auto 0;padding:0 16px}.ckbar .ckin{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:var(--r);border:1px solid var(--line);background:var(--card)}.ckbar .ckin.on{border-color:var(--good)}.ckbar .ckt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.ckbar .ckt b{font-size:15px}.ckbar .ckt span{font-size:13px;opacity:.7}.ckbar .ckteam{width:100%;text-align:left;margin-top:8px;padding:10px 14px;border-radius:var(--r);border:1px solid var(--line);background:var(--card);font-size:14px;display:flex;justify-content:space-between;gap:10px}
 .note svg{width:18px;height:18px;flex:none;margin-top:1px}
 .note.warn{background:var(--warn-soft);color:var(--warn)} .note.good{background:var(--good-soft);color:var(--good)} .note.bad{background:var(--bad-soft);color:var(--bad)}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14.5px}
@@ -479,7 +480,7 @@ function applyBoot(d){dirty();
     SESS=d.sessions.concat(HIST||[]);SESS.forEach(function(s){['id','ref','tab','date','start','end','status'].forEach(function(k){s[k]=code(s[k])});s.clients.forEach(function(c){c.att=code(c.att);c.flag=code(c.flag);c.pkg=code(c.pkg);c.reminded=!!REM[s.date+'|'+s.id+'|'+c.pkg]})});
     (LEADS||[]).forEach(function(l){['id','date','time','type','status'].forEach(function(k){l[k]=code(l[k])})});
     (RECURRING||[]).forEach(function(e){e.every=code(e.every)});
-    INS=d.ins||{clients:[],claims:[],pkgs:{}};PAIDLOG=d.paidLog||{};INS.pkgs=INS.pkgs||{};NOTICES=d.notices||[];REFS=d.refs||[];WALLET=d.wallet||{};LEADFU_IDS={};(d.leadFollowups||[]).forEach(function(f){LEADFU_IDS[f.id]=1});LEADFU=(d.leadFollowups||[]).filter(function(f){return !FUDONE[f.id+'|'+f.stage]});INTAKES=d.intakes||[];FILES=d.files||[];REQUESTS=(d.requests||[]).map(function(q){['id','type','status','pkg','slot'].forEach(function(k){q[k]=code(q[k])});return q});
+    INS=d.ins||{clients:[],claims:[],pkgs:{}};PAIDLOG=d.paidLog||{};CHECK=d.check||{on:false};INS.pkgs=INS.pkgs||{};NOTICES=d.notices||[];REFS=d.refs||[];WALLET=d.wallet||{};LEADFU_IDS={};(d.leadFollowups||[]).forEach(function(f){LEADFU_IDS[f.id]=1});LEADFU=(d.leadFollowups||[]).filter(function(f){return !FUDONE[f.id+'|'+f.stage]});INTAKES=d.intakes||[];FILES=d.files||[];REQUESTS=(d.requests||[]).map(function(q){['id','type','status','pkg','slot'].forEach(function(k){q[k]=code(q[k])});return q});
     if(ME.role==='trainer'){   // trainers only see the clients they trained in the last windows.trainerSee days or have booked
       var from=ymd(addDays(TODAY,-C('windows.trainerSee'))),mine={};SESS.forEach(function(s){if(s.trainer===ME.trainer&&s.date>=from&&s.status!=='Cancelled')s.clients.forEach(function(c){if(c.cid)mine[c.cid]=1})});
       CLIENTS=CLIENTS.filter(function(c){return mine[c.id]});PKGS=PKGS.filter(function(p){return mine[p.client]});INTAKES=INTAKES.filter(function(x){return mine[x.cid]});FILES=FILES.filter(function(x){return mine[x.cid]})}
@@ -546,7 +547,7 @@ function centerValue(s,c){if(melSvc(s.tab))return 0;if(osteoShare(s))return oste
 // PROJ (Numbers > "This month, full"): sessions still to come count as given, every booked client present
 // INSURANCE (Majd, 31 Oct): an insured client (INSURANCE CLIENTS tab, e.g. NextCare) never owes us. Their physio and prehab sessions
 // count $0 when given; revenue and Majd's pay ($27 a session = what NextCare pays) count in the month NextCare pays the claim (about 90 days later).
-var INS={clients:[],claims:[],pkgs:{}},PAIDLOG={};
+var INS={clients:[],claims:[],pkgs:{}},PAIDLOG={},CHECK={on:false};
 var INSURERS=['Next Care','MedNet','Cumberland','La Medical','GlobeMed','Best Assistance'];   // 16 Nov
 function insurers(){var l=INSURERS.slice();(INS.clients||[]).forEach(function(x){if(x.insurer&&l.indexOf(x.insurer)<0)l.push(x.insurer)});Object.keys(INS.pkgs||{}).forEach(function(k){var i=INS.pkgs[k].insurer;if(i&&l.indexOf(i)<0)l.push(i)});return l}
 function insPkg(pid){return pid&&(INS.pkgs||{})[pid]||null}   /* package sold on insurance: {insurer,pct} */
@@ -632,13 +633,30 @@ function render(){dirty();PROJ=VIEW==='numbers'&&UI.reveal&&UI.range==='full';
   var roleName={owner:'Owner',assistant:'Assistant',trainer:'Trainer'}[ME.role]||'Staff';
   app.innerHTML='<header class="top"><div class="in"><div class="logo">W</div><div class="who"><b>'+esc(ME.name)+'</b><span>'+esc(C('center.name'))+'</span></div><span class="rolechip">'+roleName+'</span>'+
     '<span class="busy" id="busy" hidden title="Saving">Saving</span><button class="iconbtn" id="refresh" aria-label="Refresh" title="Refresh" style="margin-left:auto;flex:none">'+ICON('i-repeat')+'</button></div></header>'+
-    (ME.role!=='trainer'?'<button class="fab" id="fab" aria-label="New">'+ICON('i-plus')+'</button>':'')+'<main id="main"></main><nav class="tabs" aria-label="Main"><div class="in">'+(NAV[ME.role]||NAV.trainer).map(function(n){var b=badgeFor(n[0]);return '<button class="tab" data-nav="'+n[0]+'" '+(VIEW===n[0]?'aria-current="page"':'')+'>'+ICON(n[2])+n[1]+(b?'<span class="badge">'+b+'</span>':'')+'</button>'}).join('')+'</div></nav>';
-  paintBusy();
+    (ME.role!=='trainer'?'<button class="fab" id="fab" aria-label="New">'+ICON('i-plus')+'</button>':'')+checkBar()+'<main id="main"></main><nav class="tabs" aria-label="Main"><div class="in">'+(NAV[ME.role]||NAV.trainer).map(function(n){var b=badgeFor(n[0]);return '<button class="tab" data-nav="'+n[0]+'" '+(VIEW===n[0]?'aria-current="page"':'')+'>'+ICON(n[2])+n[1]+(b?'<span class="badge">'+b+'</span>':'')+'</button>'}).join('')+'</div></nav>';
+  paintBusy();checkBind();
   if($('#fab')) $('#fab').onclick=ACTIONS.newMenu;
   $('#refresh').onclick=function(){var b=this;b.disabled=true;b.style.opacity='.4';toast('Refreshing…');boot(true).then(function(){toast('Up to date')}).catch(function(){toast('Could not refresh, check the connection')}).then(function(){var r=$('#refresh');if(r){r.disabled=false;r.style.opacity=''}})};   // refresh on top for everyone (16 Nov)
   $$('[data-nav]').forEach(function(b){b.onclick=function(){closeSheet();if(b.dataset.nav==='wo'&&WOV!=='edit'){WOV='list';WOC=null}VIEW=b.dataset.nav;render();scrollTo(0,0)}});
   var fn=VIEWS[VIEW]||VIEWS.home; $('#main').innerHTML=fn(); bindView(); navSave(); if(VIEW==='numbers')bindNumbers();if(VIEW==='wo')woBind();ssScan(app);
 }
+/* CHECK IN / OUT (8 Dec 2026, Majd): staff whose pay has checkin (Simon) check in when they arrive at the center and out when they leave.
+   The owner and the front desk see who is in now and the log of the last 45 days, with the distance from the center when the phone gave its location. */
+function ckMin(m){if(m==null)return '';var h=Math.floor(m/60),r=m%60;return (h?h+' h ':'')+r+' min'}
+function ckFar(m){return m==null?'no location':m<=250?'at the center':m<1000?m+' m away':(Math.round(m/100)/10)+' km away'}
+function checkBar(){var c=CHECK||{},h='';
+  if(c.on)h+='<div class="ckin'+(c.open?' on':'')+'"><div class="ckt"><b>'+(c.open?'Checked in at '+esc(c.open):c.last?'Checked out at '+esc(c.last):'Not checked in')+'</b><span>'+(c.open?'Check out when you leave the center':'Check in when you arrive at the center')+'</span></div><button class="btn sm" id="ckBtn" data-do="'+(c.open?'out':'in')+'">'+(c.open?'Check out':'Check in')+'</button></div>';
+  if(c.people&&c.people.length)h+='<button class="ckteam" id="ckTeam"><span>'+c.people.map(function(x){return '<b>'+esc(first(x.name))+'</b>: '+(x.open?'in since '+esc(x.open):'not in')}).join(' · ')+'</span><span style="opacity:.6">Log</span></button>';
+  return h?'<div class="ckbar">'+h+'</div>':''}
+function checkSend(what,pos){var b=$('#ckBtn');
+  api('app_check',{do:what,lat:pos?pos.coords.latitude:null,lng:pos?pos.coords.longitude:null}).then(function(j){if(j&&j.check)CHECK=j.check;render();toast(what==='in'?'Checked in':'Checked out')})
+   .catch(function(e){if(b){b.disabled=false;b.style.opacity=''}toast((e&&e.message)||'Could not save, check the connection')})}
+function checkBind(){var b=$('#ckBtn');
+  if(b)b.onclick=function(){var what=b.dataset.do,done=false,go=function(pos){if(done)return;done=true;checkSend(what,pos)};b.disabled=true;b.style.opacity='.5';
+    if(navigator.geolocation){try{navigator.geolocation.getCurrentPosition(function(p){go(p)},function(){go(null)},{enableHighAccuracy:true,timeout:8000,maximumAge:60000})}catch(e){go(null)}setTimeout(function(){go(null)},9000)}else go(null)};
+  var t=$('#ckTeam');
+  if(t)t.onclick=function(){var l=(CHECK&&CHECK.log)||[];
+    openSheet('Check in log',l.length?'<div style="display:flex;flex-direction:column;gap:8px">'+l.map(function(x){return '<div class="card" style="padding:10px 12px"><b>'+esc(first(x.name))+' · '+esc(dayLabel(x.day))+'</b><div style="font-size:14px;margin-top:4px">In '+esc(x['in'])+' ('+esc(ckFar(x.inM))+')'+(x.out?' · Out '+esc(x.out)+' ('+esc(ckFar(x.outM))+')':' · no check out')+(x.min!=null?' · <b>'+esc(ckMin(x.min))+'</b>':'')+'</div></div>'}).join('')+'</div>':'<p style="opacity:.7">No check in yet.</p>')}}
 function loginView(){
   return '<div class="login"><div class="logo" style="width:54px;height:54px;font-size:26px">W</div><h1>Wellbe Team</h1><p>Open the private link '+esc(OWNER())+' sent you on WhatsApp. It signs you in on this phone, once.</p>'+
    '<p class="demo">Lost your link or changed phone? Ask '+esc(OWNER())+' for a new one. On iPhone: open your link in Safari first, wait for it to load, then Share, Add to Home Screen.</p></div>';
