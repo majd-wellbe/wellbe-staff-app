@@ -639,23 +639,24 @@ function render(){dirty();PROJ=VIEW==='numbers'&&UI.reveal&&UI.range==='full';
   $('#refresh').onclick=function(){var b=this;b.disabled=true;b.style.opacity='.4';toast('Refreshing…');boot(true).then(function(){toast('Up to date')}).catch(function(){toast('Could not refresh, check the connection')}).then(function(){var r=$('#refresh');if(r){r.disabled=false;r.style.opacity=''}})};   // refresh on top for everyone (16 Nov)
   $$('[data-nav]').forEach(function(b){b.onclick=function(){closeSheet();if(b.dataset.nav==='wo'&&WOV!=='edit'){WOV='list';WOC=null}VIEW=b.dataset.nav;render();scrollTo(0,0)}});
   var fn=VIEWS[VIEW]||VIEWS.home; $('#main').innerHTML=fn(); bindView(); navSave(); if(VIEW==='numbers')bindNumbers();if(VIEW==='wo')woBind();ssScan(app);
+  if(GO_TEAM&&ME&&ME.role==='owner'){GO_TEAM=false;setTimeout(function(){ACTIONS.team()},60)}
 }
 /* CHECK IN / OUT (8 Dec 2026, Majd): staff whose pay has checkin (Simon) check in when they arrive at the center and out when they leave.
    The owner and the front desk see who is in now and the log of the last 45 days, with the distance from the center when the phone gave its location. */
 function ckMin(m){if(m==null)return '';var h=Math.floor(m/60),r=m%60;return (h?h+' h ':'')+r+' min'}
-function ckFar(m){return m==null?'no location':m<=250?'at the center':m<1000?m+' m away':(Math.round(m/100)/10)+' km away'}
+function ckFar(m){return m==null?'no location':m<=((CHECK&&CHECK.radius)||200)?'at the center':m<1000?m+' m away':(Math.round(m/100)/10)+' km away'}
 function checkBar(){var c=CHECK||{},h='';
   if(c.on)h+='<div class="ckin'+(c.open?' on':'')+'"><div class="ckt"><b>'+(c.open?'Checked in at '+esc(c.open):c.last?'Checked out at '+esc(c.last):'Not checked in')+'</b><span>'+(c.open?'Check out when you leave the center':'Check in when you arrive at the center')+'</span></div><button class="btn sm" id="ckBtn" data-do="'+(c.open?'out':'in')+'">'+(c.open?'Check out':'Check in')+'</button></div>';
   if(c.people&&c.people.length)h+='<button class="ckteam" id="ckTeam"><span>'+c.people.map(function(x){return '<b>'+esc(first(x.name))+'</b>: '+(x.open?'in since '+esc(x.open):'not in')}).join(' · ')+'</span><span style="opacity:.6">Log</span></button>';
   return h?'<div class="ckbar">'+h+'</div>':''}
 function checkSend(what,pos){var b=$('#ckBtn');
-  api('app_check',{do:what,lat:pos?pos.coords.latitude:null,lng:pos?pos.coords.longitude:null}).then(function(j){if(j&&j.check)CHECK=j.check;render();toast(what==='in'?'Checked in':'Checked out')})
+  api('app_check',{do:what,lat:pos?pos.coords.latitude:null,lng:pos?pos.coords.longitude:null,acc:pos?Math.round(pos.coords.accuracy||0):null}).then(function(j){if(j&&j.check)CHECK=j.check;render();toast(what==='in'?'Checked in':'Checked out')})
    .catch(function(e){if(b){b.disabled=false;b.style.opacity=''}toast((e&&e.message)||'Could not save, check the connection')})}
 function checkBind(){var b=$('#ckBtn');
   if(b)b.onclick=function(){var what=b.dataset.do,done=false,go=function(pos){if(done)return;done=true;checkSend(what,pos)};b.disabled=true;b.style.opacity='.5';
     if(navigator.geolocation){try{navigator.geolocation.getCurrentPosition(function(p){go(p)},function(){go(null)},{enableHighAccuracy:true,timeout:8000,maximumAge:60000})}catch(e){go(null)}setTimeout(function(){go(null)},9000)}else go(null)};
   var t=$('#ckTeam');
-  if(t)t.onclick=function(){var l=(CHECK&&CHECK.log)||[];
+  if(t)t.onclick=function(){if(ME.role==='owner'){ACTIONS.team();return}var l=(CHECK&&CHECK.log)||[];
     openSheet('Check in log',l.length?'<div style="display:flex;flex-direction:column;gap:8px">'+l.map(function(x){return '<div class="card" style="padding:10px 12px"><b>'+esc(first(x.name))+' · '+esc(dayLabel(x.day))+'</b><div style="font-size:14px;margin-top:4px">In '+esc(x['in'])+' ('+esc(ckFar(x.inM))+')'+(x.out?' · Out '+esc(x.out)+' ('+esc(ckFar(x.outM))+')':' · no check out')+(x.min!=null?' · <b>'+esc(ckMin(x.min))+'</b>':'')+'</div></div>'}).join('')+'</div>':'<p style="opacity:.7">No check in yet.</p>')}}
 function loginView(){
   return '<div class="login"><div class="logo" style="width:54px;height:54px;font-size:26px">W</div><h1>Wellbe Team</h1><p>Open the private link '+esc(OWNER())+' sent you on WhatsApp. It signs you in on this phone, once.</p>'+
@@ -819,7 +820,7 @@ VIEWS.money=function(){
 function payRow(x){var p=x.p;return '<button class="row" data-pkgo="'+p.id+'"><div class="main"><b>'+esc(p.name)+'</b><span>'+esc(p.type)+' · session '+p.used+' of '+p.total+'</span></div><span class="pill '+(x.late?'p-bad':'p-warn')+' num">'+money(x.due)+'</span></button>'}
 VIEWS.more=function(){
   var items=[['wo','Workouts','Client programs and weights'],['leads','Trial leads','Landing page bookings'],['book','Book a session','One-off or new client'],['pos','Product sale','POS'],['expense','Expense','One-time or recurring'],['recurring','Recurring expenses','Rent, bills, subscriptions'],['inventory','Inventory','Stock left']];
-  if(ME.role==='owner'){items.unshift(['payroll','Payroll','Trainer pay this month']);items.unshift(['intake','New physio intake','Assessment, red flags, files']);items.unshift(['desk','Front desk',DESK()+'\'s To do list and today'])}
+  if(ME.role==='owner'){items.unshift(['payroll','Payroll','Trainer pay this month']);items.unshift(['team','Team','Everyone\'s details, pay this month, check in and out with location']);items.unshift(['intake','New physio intake','Assessment, red flags, files']);items.unshift(['desk','Front desk',DESK()+'\'s To do list and today'])}
   return '<div class="h"><h2>More</h2></div><div class="list">'+items.map(function(i){return '<button class="row" data-act="'+i[0]+'"><div class="main"><b>'+i[1]+'</b><span>'+i[2]+'</span></div></button>'}).join('')+'</div>'+
    '<div class="h"><h2>Display</h2></div><div class="seg" role="group" aria-label="Theme">'+['System','Light','Dark'].map(function(t){var cur=(document.documentElement.getAttribute('data-theme')||'system');return '<button data-theme-set="'+t.toLowerCase()+'" aria-pressed="'+(cur===t.toLowerCase())+'">'+t+'</button>'}).join('')+'</div>';
 };
@@ -1542,6 +1543,28 @@ ACTIONS.recurring=function(){
   $$('[data-stop]').forEach(function(b){b.onclick=function(){var e=RECURRING.splice(+b.dataset.stop,1)[0];ACTIONS.recurring();save('app_rec_stop',{id:e.id},e.what+' stopped')}});
 };
 ACTIONS.inventory=function(){openSheet('Inventory','<div class="list">'+INVENTORY.map(function(i){return '<div class="row"><div class="main"><b>'+esc(i.p)+'</b><span>Sells at $'+i.price+'</span></div><span class="pill '+(i.left<=1?'p-warn':'p-mute')+'">'+i.left+' left</span></div>'}).join('')+'</div>')};
+/* TEAM (17 Dec 2026, Majd): the owner's page on every staff member: contact, pay rule, this month so far, and for people who check in,
+   every check in and out with where the phone was (tap the distance to open the map) and every refused try. Check in / out only works at the center (server rule). */
+function ckMap(lat,lng,label){return lat!=null&&lng!=null?'<a href="https://www.google.com/maps?q='+lat+','+lng+'" target="_blank" rel="noopener" style="text-decoration:underline">'+esc(label)+'</a>':esc(label)}
+function teamRule(r){var o=[];if(r.rule==='tier')o.push((r.base?money(r.base)+' a month + ':'')+'per session: '+(r.tiers||C('pay.tiers')||[]).map(function(x){return (x[0]==null?'':'under '+x[0]+' sessions ')+'$'+x[1]}).join(', '));
+  else if(r.rule==='fixed')o.push(fixedText(r.fixed));else if(r.rule==='cut')o.push('center keeps $'+(r.cut||0)+' a session on center clients');else if(r.rule==='assistant')o.push(money(r.base||0)+' a month + bonus on packages');
+  if(r.own)o.push('own clients: their price minus $'+r.own+' a person');if(r.bring)o.push(r.bring+'% of what the clients he brought pay');if(r.presentOnly)o.push('only attended sessions count');if(r.note)o.push(r.note);return o.join(' · ')}
+ACTIONS.team=function(){try{
+  var monthStart=ymd(new Date(TODAY.getFullYear(),TODAY.getMonth(),1)),by=monthByTrainer(monthStart),c=CHECK||{},log=c.log||[],den=c.denied||[],ppl=c.people||[];
+  var cards=WB.staff().map(function(st){var k=st.trainer,t=k&&by[k],r=k?payOf(k,monthStart):(st.pay||{}),h='';
+    h+='<div class="muted">'+esc(({owner:'Owner',assistant:'Front desk',trainer:'Trainer'})[st.role]||st.role||'')+(r.start?' · since '+esc(dayLabel(r.start)):'')+'</div>';
+    if(st.email||st.phone)h+='<div style="font-size:14px;margin-top:4px">'+[st.email,st.phone].filter(Boolean).map(esc).join(' · ')+'</div>';
+    var rt=teamRule(r);if(rt)h+='<div style="font-size:14px;margin-top:6px"><b>Pay rule:</b> '+esc(rt)+'</div>';
+    if(st.role==='assistant'){var ro=romyPay(monthStart,T);h+='<div style="font-size:14px;margin-top:6px"><b>This month:</b> '+money(ro.fixed)+' fixed + '+money(ro.bonus)+' bonus = <b>'+money(ro.total)+'</b></div>'}
+    else if(k){var n=t?t.sessions:0;h+='<div style="font-size:14px;margin-top:6px"><b>This month:</b> '+n+' session'+(n===1?'':'s')+(t&&r.presentOnly?' ('+(t.attended||0)+' attended)':'')+' · pay so far <b>'+money(t?trainerPay(k,t):(r.rule==='tier'?(r.base||0):0))+'</b></div>'}
+    var p=ppl.filter(function(x){return x.id===st.id})[0];
+    if(p){var mine=log.filter(function(x){return x.sid===st.id}).slice(0,20),no=den.filter(function(x){return x.sid===st.id}).slice(0,10);
+      h+='<div style="font-size:14px;margin-top:10px"><b>Check in:</b> '+(p.open?'at the center since '+esc(p.open):'not checked in now')+'</div>';
+      h+=mine.length?'<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">'+mine.map(function(x){return '<div style="font-size:13.5px;padding:8px 10px;border:1px solid var(--line);border-radius:10px"><b>'+esc(dayLabel(x.day))+'</b>'+(x.min!=null?' · '+esc(ckMin(x.min)):'')+'<br>In '+esc(x['in'])+' · '+ckMap(x.inLat,x.inLng,ckFar(x.inM))+'<br>'+(x.out?'Out '+esc(x.out)+' · '+ckMap(x.outLat,x.outLng,ckFar(x.outM)):'<span style="color:var(--bad)">No check out</span>')+'</div>'}).join('')+'</div>':'<div class="muted" style="margin-top:6px">No check in yet.</div>';
+      if(no.length)h+='<div style="font-size:14px;margin-top:10px"><b>Refused tries</b></div><div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">'+no.map(function(x){return '<div style="font-size:13.5px;padding:8px 10px;border:1px solid var(--bad);border-radius:10px">'+esc(dayLabel(x.day))+' '+esc(x.at)+' · tried to check '+esc(x.what)+' · '+(x.m!=null?ckMap(x.lat,x.lng,ckFar(x.m)):'location off')+'</div>'}).join('')+'</div>'}
+    return '<div class="card" style="padding:14px"><b style="font-size:17px">'+esc(st.name)+'</b>'+h+'</div>'}).join('');
+  openSheet('Team','<p class="muted" style="margin-bottom:10px">Pay is month to date from your pay rules. Check in and out only work at the center: the phone must share its location within '+((c.radius)||200)+' m.</p><div style="display:flex;flex-direction:column;gap:10px">'+cards+'</div>')
+}catch(e){toast('Team page could not open: '+((e&&e.message)||e))}};
 ACTIONS.payroll=function(){
   var monthStart=ymd(new Date(TODAY.getFullYear(),TODAY.getMonth(),1)),by=monthByTrainer(monthStart);
   openSheet('Payroll','<p class="muted" style="margin-bottom:10px">Month to date, from your pay rules. Final once every session is marked.</p><div class="card tblwrap"><table class="tbl"><thead><tr><th>Trainer</th><th class="r">Sessions</th><th>Rule</th><th class="r">Pay</th></tr></thead><tbody>'+Object.keys(by).map(function(k){var r=payOf(k,by[k].d),rule=r.rule==='tier'?('Tier $'+tier(by[k].sessions,r.tiers||(r.fixed&&r.fixed.tiers))+(r.base?' + $'+r.base+' base':'')):r.rule==='cut'?'Center clients: price minus $'+(r.cut||0)+'/session. Her own clients and '+svcKeys().filter(melSvc).join(', ')+': paid to her directly, $0 here':r.rule==='fixed'?fixedText(r.fixed):'No pay rule';if(by[k].ownPay)rule+=' + his own clients: their price minus $'+r.own+' a person per session ('+money(by[k].ownPay)+')';if(by[k].bring)rule+=' + '+r.bring+'% of '+by[k].bringN+' paid package'+(by[k].bringN>1?'s':'')+' of his clients ('+money(by[k].bring)+')';return '<tr><td><b>'+esc(k)+'</b></td><td class="r num">'+by[k].sessions+'</td><td>'+rule+'</td><td class="r num">'+money(trainerPay(k,by[k]))+'</td></tr>'}).join('')+(function(){var ro=romyPay(monthStart,T);return '<tr><td><b>'+esc(ro.name)+'</b></td><td class="r num">-</td><td>'+money(ro.R.base)+' fixed + '+ro.R.newPct+'% new / '+ro.R.recPct+'% repeat packages ('+ro.list.length+')</td><td class="r num">'+money(ro.total)+'</td></tr>'})()+'</tbody></table></div>')};
@@ -1926,6 +1949,7 @@ function askClaude(){
 try{var th=store('wb_theme');if(th&&th!=='system')document.documentElement.setAttribute('data-theme',th)}catch(e){}
 // private link: #k=KEY, kept on this phone, then removed from the address bar
 // the key stays in the address so "Add to Home Screen" saves it (iPhone home screen apps do not share Safari's storage)
+var GO_TEAM=/[?&]team\b/i.test(location.search);   /* app link ending in ?team opens the owner's Team page */
 var hk=/[#&]k=([a-f0-9]{16,64})/i.exec(location.hash);if(hk){KEY=hk[1];store('wb_key',KEY)}else{KEY=store('wb_key')||null;if(KEY)history.replaceState(null,'',location.pathname+'#k='+KEY)}
 var WOUSE={},WO_KEEP=40,WOL_REF=null,WOL_JS='',WOL=null,WOLD=0,WOC=null,WOE=null,WOV='list',WOQ='',WOLIB=null,WOOPEN={},WODIRTY=false;
 var WO_SEC={warm:'Warm up',main:'Workout',abs:'Abs',stretch:'Stretching'};
