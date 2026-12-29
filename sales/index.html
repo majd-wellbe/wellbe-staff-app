@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Wellbe Sales</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#1f6e5b">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wellbe Sales">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Sales page: leads CRM + schedule. Same colours as the staff app. Data: app_sales_boot, app_sales_do (role 'sales'). */
+:root{--bg:#f2f5f4;--card:#fff;--ink:#151b1e;--ink-2:#4b565b;--ink-3:#667075;--line:#dde3e1;--mint:#6fc7b1;--deep:#1f6e5b;--soft:#e2f3ee;--red:#a3263f;--red-s:#f8e7eb;--amb:#8a5a00;--amb-s:#fff2d6;--blue:#245a8d;--blue-s:#e4eef8;--mute:#e6ecea;--on:#fff;--wa:#1b7a43;
+ --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;--body:Barlow,"Segoe UI",Roboto,Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1416;--card:#182024;--ink:#eef2f1;--ink-2:#b9c3c0;--ink-3:#93a09c;--line:#2a3539;--deep:#7fd3bd;--soft:#163a31;--red:#ef7c93;--red-s:#3a1820;--amb:#f2c46b;--amb-s:#3a2d10;--blue:#8fc0ee;--blue-s:#17304a;--mute:#24302f;--on:#10201b;--wa:#4cc27d;color-scheme:dark}}
+*{box-sizing:border-box;margin:0;padding:0}[hidden]{display:none!important}
+body{font:16px/1.45 var(--body);color:var(--ink);background:var(--bg);-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}a{color:inherit}
+h1,h2,h3{font-family:var(--display);line-height:1.1}
+:focus-visible{outline:3px solid var(--deep);outline-offset:2px;border-radius:8px}
+.top{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0)}
+.top .in{max-width:1180px;margin:auto;display:flex;align-items:center;gap:12px;padding:10px 16px}
+.logo{width:34px;height:34px;border-radius:10px;background:var(--mint);display:grid;place-items:center;font:800 18px var(--display);color:#151b1e}
+.top b{display:block;line-height:1.2}.top small{color:var(--ink-3)}
+nav{display:flex;gap:4px;margin-left:auto}
+nav button{padding:9px 13px;border-radius:10px;font-weight:600;color:var(--ink-2);position:relative}
+nav button[aria-current=page]{background:var(--soft);color:var(--deep)}
+nav i{font-style:normal;font-size:12px;font-weight:700;background:var(--red);color:var(--on);border-radius:9px;padding:1px 6px;margin-left:5px}
+main{max-width:1180px;margin:auto;padding:18px 16px 40px}
+.h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:24px 0 10px}.h:first-child{margin-top:0}.h h2{font-size:24px}.h small{color:var(--ink-3)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);overflow:hidden}
+.stats div{padding:13px 14px;border-left:1px solid var(--line)}.stats div:first-child{border:0}
+.stats b{display:block;font:700 28px/1 var(--display);font-variant-numeric:tabular-nums}.stats span{font-size:13.5px;color:var(--ink-2)}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line);width:100%;text-align:left}.row:first-child{border-top:0}
+.row .m{flex:1;min-width:0}.row .m b{display:block}.row .m span{font-size:14px;color:var(--ink-2);display:block;overflow-wrap:anywhere}
+.pill{display:inline-block;font-size:13px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--mute);color:var(--ink-2);white-space:nowrap}
+.new,.missed{background:var(--red-s);color:var(--red)}.following{background:var(--amb-s);color:var(--amb)}.booked{background:var(--blue-s);color:var(--blue)}.came,.paid{background:var(--soft);color:var(--deep)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:9px 15px;border-radius:11px;font-weight:700;background:var(--deep);color:var(--on);text-decoration:none;text-align:center}
+.btn.sec{background:var(--mute);color:var(--ink)}.btn.wa{background:var(--wa);color:var(--on)}.btn.bad{background:var(--red-s);color:var(--red)}.btn.sm{min-height:38px;padding:6px 12px;font-size:15px}.btn:disabled{opacity:.5}
+.acts{display:flex;gap:8px;flex-wrap:wrap}.acts .btn{flex:1 1 auto}
+.chips{display:flex;gap:7px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.chip{flex:none;padding:8px 13px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:15px}
+.chip[aria-pressed=true]{background:var(--deep);color:var(--on);border-color:var(--deep)}
+.tools{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap}.tools input{flex:1 1 200px}
+input,select,textarea{width:100%;padding:10px 12px;border-radius:11px;border:1px solid var(--line);background:var(--card);min-height:44px;font-size:16px}textarea{min-height:76px;resize:vertical}
+label,.lab{display:block;font-size:14px;font-weight:600;color:var(--ink-2);margin:14px 0 5px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.scroll{overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}th{font-size:13.5px;text-align:left;color:var(--ink-2);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}tbody tr:last-child td{border-bottom:0}
+.leads tbody tr{cursor:pointer}.leads tbody tr:hover{background:var(--bg)}td small{display:block;color:var(--ink-3);font-size:13.5px}.late{color:var(--red);font-weight:700}
+.nm{font-weight:700;text-align:left;padding:0}
+.cal{min-width:640px;table-layout:fixed}.cal th:first-child,.cal td:first-child{width:74px;position:sticky;left:0;background:var(--card);z-index:1;font-size:14px;color:var(--ink-2);white-space:nowrap}
+.cal td{padding:5px;border-left:1px solid var(--line);height:56px}.cal tr.mid td{background:var(--soft)}
+.ses{border-radius:9px;background:var(--blue-s);color:var(--blue);padding:6px 8px;font-size:13.5px;display:block;width:100%;text-align:left;margin-bottom:4px}.ses b{display:block}.ses.full{background:var(--mute);color:var(--ink-2)}
+.add{width:100%;height:44px;border-radius:9px;color:var(--ink-3);font-size:20px}.add:hover{background:var(--mute)}
+.off{color:var(--ink-3);font-size:13px;text-align:center}
+.hrs{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:7px}
+.hr{padding:8px 6px;border-radius:10px;border:1px solid var(--line);font-weight:700;font-size:15px;text-align:center;background:var(--card)}.hr small{display:block;font-weight:500;font-size:12.5px;color:var(--ink-2)}.hr[aria-pressed=true]{background:var(--deep);color:var(--on);border-color:var(--deep)}.hr[aria-pressed=true] small{color:inherit}.hr:disabled{opacity:.45;cursor:default}
+.sheet{position:fixed;inset:0;background:rgba(10,14,16,.5);z-index:40;display:flex;justify-content:flex-end}
+.sheet>div{background:var(--bg);width:min(560px,100%);height:100%;overflow:auto;padding:18px 18px calc(30px + env(safe-area-inset-bottom,0))}
+.sh{display:flex;justify-content:space-between;align-items:start;gap:12px;margin-bottom:12px}.sh h2{font-size:28px}.x{font-size:26px;line-height:1;padding:6px 10px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}.box h3{font-size:19px;margin-bottom:8px}
+.box dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:15px}.box dt{color:var(--ink-3)}.box dd{overflow-wrap:anywhere}
+.log{list-style:none;font-size:15px}.log li{padding:8px 0;border-top:1px solid var(--line)}.log li:first-child{border:0}.log small{color:var(--ink-3);display:block}
+.note{padding:11px 13px;border-radius:11px;background:var(--soft);font-size:15px;margin-bottom:10px}.note.w{background:var(--amb-s);color:var(--amb)}
+.msg{white-space:pre-line;background:var(--bg);border-radius:11px;padding:11px 13px;font-size:15px;margin:9px 0}
+.empty{padding:22px;text-align:center;color:var(--ink-2)}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:11px 17px;border-radius:12px;font-weight:600;z-index:60;max-width:92vw}
+@media (max-width:760px){
+ .top .in{padding:9px 14px}nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0));z-index:20}nav button{flex:1;padding:11px 2px;font-size:14.5px}nav i{position:absolute;top:0;right:6px}
+ main{padding-bottom:96px}#toast{bottom:86px}
+ .stats{grid-template-columns:repeat(3,1fr)}.stats div{border-left:0;border-top:1px solid var(--line)}.stats div:nth-child(-n+3){border-top:0}
+ .leads thead{display:none}.leads,.leads tbody,.leads tr,.leads td{display:block}.leads tr{padding:12px 14px;border-bottom:1px solid var(--line);position:relative}.leads td{padding:0;border:0;font-size:14.5px}.leads td[data-l]:not(:empty)::before{content:attr(data-l) ": ";color:var(--ink-3)}.leads td[data-l] small{display:inline}.leads td.st{position:absolute;right:14px;top:12px}
+ .sheet{align-items:flex-end}.sheet>div{height:auto;max-height:93vh;border-radius:18px 18px 0 0}
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="in"><div class="logo">W</div><div><b>Wellbe Sales</b><small id="who"></small></div><nav id="nav" hidden></nav></div></header>
+<main id="app"><p class="empty">Loading</p></main>
+<div id="sheet"></div><div id="toast" role="status" hidden></div>
+<script src="../core/wb-core.js?v=1"></script>
+<script src="../core/wb-backend.js?v=2"></script>
+<script>
+'use strict';
+var $=WB.$,$$=WB.$$,esc=WB.esc,first=WB.first,pad=WB.pad,ymd=WB.ymd,hl=function(t){return WB.hourLabel(t,true)},day=WB.dayShort,money=WB.money;
+var KEY=null,D=null,VIEW='today',F={stage:'open',q:''},CAL=null,LANG=WB.store('wb_sales_lang')||'ar',OPEN=null;
+var ST={new:'New',following:'Following up',booked:'Trial booked',missed:'Missed trial',came:'Came, not bought',paid:'Bought',lost:'Lost'};
+var OUT=['No answer','Talked, will think','Wants prices','Call me later','Wants to book','Wrong number'];
+var LOST=['Too far','Price','No answer after 3 tries','No time','Joined another gym','Wrong number','Wants something we do not offer','Other'];
+
+/* ---------- key: her own link (#k=), or the owner's / Romy's key already on this phone ---------- */
+(function(){var m=/[#&]k=([a-f0-9]{16,64})/i.exec(location.hash);if(m){KEY=m[1];WB.store('wb_sales_key',KEY)}else{KEY=WB.store('wb_sales_key');if(KEY)history.replaceState(null,'',location.pathname+'#k='+KEY);else KEY=WB.store('wb_key')}})();
+function api(a,d){return WB.api.supabase(a,d,{key:KEY},{timeout:60000})}
+function toast(t){var e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){e.hidden=true},3800)}
+function load(quiet){if(!KEY){gate('This page opens from your personal link. Ask Majd to send it to you.');return Promise.resolve()}
+  return api('app_sales_boot',{}).then(function(j){D=j;D.off=Date.now()-j.now;if(!CAL)CAL=D.today;$('#nav').hidden=false;$('#who').textContent=D.me.name;render()})
+   .catch(function(e){if(e.message==='auth'){WB.store('wb_sales_key',null);gate('This link no longer works. Ask Majd for a new one.')}else if(!D)gate('Could not load: '+e.message,1);else if(!quiet)toast('Could not refresh: '+e.message)})}
+function gate(t,again){$('#nav').hidden=true;$('#app').innerHTML='<div class="card empty"><h2 style="font-size:26px;margin-bottom:8px">Wellbe Sales</h2><p>'+esc(t)+'</p>'+(again?'<button class="btn" style="margin-top:14px" id="ag">Try again</button>':'')+'</div>';if(again)$('#ag').onclick=function(){load()}}
+function act(d,msg){return api('app_sales_do',d).then(function(j){if(j.lead){var i=D.leads.findIndex(function(l){return l.id===j.lead.id});if(i>-1)D.leads[i]=j.lead;else D.leads.unshift(j.lead)}if(msg)toast(msg);render();return j},function(e){toast(e.message);throw e})}
+
+/* ---------- helpers ---------- */
+function lead(id){return D.leads.filter(function(l){return l.id===id})[0]}
+function now(){return Date.now()-D.off}
+function at(d,t){return new Date(d+'T'+t+':00').getTime()}
+function plus(n){return WB.addDaysYmd(D.today,n)}
+function ago(ms){if(!ms)return '';var m=Math.max(0,Math.round((now()-ms)/60000));return m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':m<2880?'yesterday':Math.round(m/1440)+' days ago'}
+function src(l){var s=l.source||'';if(/^sales:/.test(s))return s.slice(6)||'Added by sales';if(/by=/.test(s))return 'Friend invite';if(/^metaform/.test(s))return /pl=ig/.test(s)?'Instagram form':'Facebook form';if(/source=ig/.test(s))return 'Instagram page';if(/source=fb|fbclid/.test(s))return 'Facebook page';return s==='direct'||!s?'Website':s.slice(0,30)}
+function why(l){return (l.why||'').replace(/_/g,' ').replace(/what's your main goal:/i,'Goal:').replace(/preferred training time:/i,'Prefers:')}
+function pill(l){return '<span class="pill '+l.stage+'">'+ST[l.stage]+'</span>'}
+function pk(l){return l.pkgs.length?l.pkgs[l.pkgs.length-1]:null}
+function midday(d,t){var m=D.midday;return !!m&&d>=m.since&&t>=m.from&&t<m.to}
+function seats(d,t){return midday(d,t)?D.midday.seats:3}
+function works(tr,d){var w=WB.dOf(d).getDay()||7;return w!==7&&(!tr.days||tr.days.indexOf(w)>-1)&&D.blocked.indexOf(d)<0}
+function wa(ph,m){return 'https://wa.me/'+String(ph).replace(/\D/g,'').replace(/^00/,'').replace(/^0/,'961').replace(/^(\d{7,8})$/,'961$1')+(m?'?text='+encodeURIComponent(m):'')}
+// what this trainer looks like at that hour: free / shared 1:3 with seats / busy
+function slot(tr,d,t,kind){if(!works(tr,d))return {no:1,s:'off'};if(at(d,t)<now())return {no:1,s:'past'};
+  var a=at(d,t),x=D.sess.filter(function(s){return s.trainer===tr.trainer&&s.day===d&&Math.abs(at(d,s.start)-a)<3600000});
+  if(!x.length)return {s:'free'};var g=x.filter(function(s){return s.kind==='1:3'&&s.start===t}),n=g.reduce(function(q,s){return q+s.n},0);
+  if(kind==='1:1'||g.length!==x.length)return {no:1,s:'busy'};return n>=seats(d,t)?{no:1,s:'full'}:{s:n+' of '+seats(d,t),g:1}}
+function hours(){var o=[];for(var h=7;h<=20;h++)o.push(pad(h)+':00');return o}
+
+/* ---------- to do ---------- */
+function todo(){var T=D.today,g={trial:[],new:[],due:[],came:[],missed:[],renew:[]};
+  D.leads.forEach(function(l){var due=l.follow&&l.follow<=T,later=l.follow&&l.follow>T;
+    if(l.stage==='booked'&&l.trial&&l.trial.day<=plus(1))g.trial.push(l);
+    else if(l.stage==='new'&&!later)g.new.push(l);
+    else if(due&&l.stage!=='paid')g.due.push(l);
+    else if(later||l.stage==='lost')return;
+    else if(l.stage==='booked'&&!l.trial)g.due.push(l);
+    else if(l.stage==='following')g.due.push(l);
+    else if(l.stage==='came')g.came.push(l);
+    else if(l.stage==='missed')g.missed.push(l);
+    else if(l.stage==='paid'){var p=pk(l);if(p&&p.status==='Active'&&p.total>1&&p.total-p.used<=2)g.renew.push(l)}});
+  g.trial.sort(function(a,b){return a.trial.day+a.trial.start<b.trial.day+b.trial.start?-1:1});g.due.sort(function(a,b){return (a.follow||'')<(b.follow||'')?-1:1});return g}
+function sub(l,k){var p=pk(l);
+  if(k==='trial')return (l.trial.day===D.today?'Today':l.trial.day<D.today?day(l.trial.day):'Tomorrow')+' at '+hl(l.trial.start)+' with '+l.trial.trainer;
+  if(k==='new')return 'Came in '+ago(l.at)+' · '+src(l)+(why(l)?' · '+why(l):'');
+  if(k==='due')return (l.follow?(l.follow<D.today?'Late since '+day(l.follow):'Due today'):'No next date set')+(l.log[0]?' · '+(l.log[0].out||l.log[0].note||''):'');
+  if(k==='came')return 'Trained '+(l.trial?day(l.trial.day)+' with '+l.trial.trainer:'')+' and has no package yet';
+  if(k==='missed')return 'Trial '+(l.trial?day(l.trial.day)+' ('+(l.trial.att||'missed')+')':'missed')+'. Offer a new time';
+  return p?p.type+' · '+(p.total-p.used)+' sessions left, ends '+day(p.end):''}
+function vToday(){var g=todo(),M=D.today.slice(0,7),L=D.leads.filter(function(l){return l.day.slice(0,7)===M}),n=L.length,
+   con=L.filter(function(l){return l.stage!=='new'}).length,bk=L.filter(function(l){return l.trial||/came|paid|missed/.test(l.stage)}).length,cm=L.filter(function(l){return /came|paid/.test(l.stage)||(l.trial&&l.trial.att==='Present')}).length,pd=L.filter(function(l){return l.stage==='paid'}).length;
+  var G=[['trial','Trials today and tomorrow','Send the reminder, then mark who came'],['new','New leads, nobody contacted them yet','Contact within the hour'],['due','Follow ups due',''],['came','Came to the trial, not bought yet','The warmest people here'],['missed','Missed the trial','Offer a new time'],['renew','Package almost finished','Offer 3 or 6 months']];
+  return '<div class="h"><h2>'+WB.fmtDay(D.today,{month:'long'})+'</h2><small>Leads that came in this month</small></div><div class="card stats"><div><b>'+n+'</b><span>Leads</span></div><div><b>'+con+'</b><span>Contacted</span></div><div><b>'+bk+'</b><span>Trials booked</span></div><div><b>'+cm+'</b><span>Came</span></div><div><b>'+pd+'</b><span>Bought</span></div></div>'+
+   (G.map(function(x){var a=g[x[0]];return a.length?'<div class="h"><h2>'+x[1]+' ('+a.length+')</h2><small>'+x[2]+'</small></div><div class="card">'+a.map(function(l){var done=x[0]==='trial'&&at(l.trial.day,l.trial.start)<now();return '<div class="row"><button class="m" style="text-align:left" data-l="'+esc(l.id)+'"><b>'+esc(l.name)+'</b><span>'+esc(sub(l,x[0]))+'</span></button>'+
+     (done?'<button class="btn sm" data-att="Present" data-id="'+esc(l.id)+'">Came</button><button class="btn sm bad" data-att="No Show" data-id="'+esc(l.id)+'">No show</button>':'<button class="btn sm sec" data-l="'+esc(l.id)+'">Open</button>')+'</div>'}).join('')+'</div>':''}).join('')||'<div class="card empty" style="margin-top:18px">Nothing waiting. Every lead has a next step.</div>')}
+
+/* ---------- leads table ---------- */
+function vLeads(){var c={all:D.leads.length,open:0};Object.keys(ST).forEach(function(k){c[k]=0});D.leads.forEach(function(l){c[l.stage]++;if(l.stage!=='lost'&&l.stage!=='paid')c.open++});
+  return '<div class="tools"><input id="q" type="search" placeholder="Search a name or phone" aria-label="Search" value="'+esc(F.q)+'"><button class="btn" id="addL">Add a lead</button></div><div class="chips">'+[['open','Open'],['all','All']].concat(Object.keys(ST).map(function(k){return [k,ST[k]]})).map(function(x){return '<button class="chip" data-f="'+x[0]+'" aria-pressed="'+(F.stage===x[0])+'">'+x[1]+' '+c[x[0]]+'</button>'}).join('')+'</div><div class="card scroll" style="margin-top:12px" id="tb">'+rows()+'</div>'}
+function rows(){var q=F.q.toLowerCase(),qd=q.replace(/\D/g,''),L=D.leads.filter(function(l){return (F.stage==='all'||(F.stage==='open'?l.stage!=='lost'&&l.stage!=='paid':l.stage===F.stage))&&(!q||l.name.toLowerCase().indexOf(q)>-1||(qd.length>2&&l.phone.replace(/\D/g,'').indexOf(qd.replace(/^0/,''))>-1))});
+  if(!L.length)return '<p class="empty">No leads here.</p>';
+  return '<table class="leads"><thead><tr><th>Lead</th><th>Where it stands</th><th>Came in</th><th>Last contact</th><th>Next follow up</th><th>Trial</th><th>Package</th></tr></thead><tbody>'+L.map(function(l){var p=pk(l),g=l.log[0];
+   return '<tr data-l="'+esc(l.id)+'"><td><button class="nm">'+esc(l.name)+'</button><small>'+esc(l.phone)+'</small></td><td class="st">'+pill(l)+'</td><td data-l="Came in">'+day(l.day)+' <small>'+esc(src(l))+'</small></td><td data-l="Last contact">'+(l.last?ago(l.last)+(g?' <small>'+esc(g.out||g.note||'')+'</small>':''):l.stage==='lost'&&!l.lost?'<small>Before this page</small>':'')+'</td>'+
+    '<td data-l="Follow up"'+(l.follow&&l.follow<=D.today?' class="late"':'')+'>'+(l.follow?day(l.follow):'')+'</td><td data-l="Trial">'+(l.trial?day(l.trial.day)+' '+hl(l.trial.start)+' <small>'+esc(l.trial.trainer+(l.trial.att?' · '+(l.trial.att==='Present'?'Came':l.trial.att):''))+'</small>':'')+'</td><td data-l="Package">'+(p?esc(p.type)+' <small>'+money(p.paid)+' paid'+(p.price>p.paid?', '+money(p.price-p.paid)+' left':'')+' · '+p.used+' of '+p.total+' done</small>':l.lost?'<small>'+esc(l.lost)+'</small>':'')+'</td></tr>'}).join('')+'</tbody></table>'}
+
+/* ---------- schedule ---------- */
+function vCal(){var ds=[];for(var i=0;ds.length<12;i++){var d=plus(i);if(WB.dOf(d).getDay())ds.push(d)}if(ds.indexOf(CAL)<0)CAL=ds[0];
+  return '<div class="h"><h2>'+esc(WB.dayLong(CAL))+'</h2><small>Tap an empty hour to book</small></div><div class="chips">'+ds.map(function(d){return '<button class="chip" data-d="'+d+'" aria-pressed="'+(d===CAL)+'">'+day(d)+'</button>'}).join('')+'</div>'+
+  '<div class="card scroll" style="margin-top:12px"><table class="cal"><thead><tr><th>Hour</th>'+D.trainers.map(function(t){return '<th>'+esc(t.trainer)+'</th>'}).join('')+'</tr></thead><tbody>'+hours().map(function(h){
+   return '<tr'+(midday(CAL,h)?' class="mid"':'')+'><td>'+hl(h)+'</td>'+D.trainers.map(function(t){var x=D.sess.filter(function(s){return s.day===CAL&&s.trainer===t.trainer&&s.start.slice(0,2)===h.slice(0,2)}),k=slot(t,CAL,h);
+     return '<td>'+x.map(function(s){var can=s.kind==='1:3'&&s.n<s.seats&&!k.no;return '<button class="ses'+(can?'':' full')+'"'+(can?' data-b="'+h+'|'+t.id+'"':' disabled')+'><b>'+(s.start!==h?hl(s.start)+' · ':'')+s.kind+(s.kind==='1:3'?' · '+s.n+' of '+s.seats:'')+'</b>'+esc(s.who.join(', '))+'</button>'}).join('')+(!x.length?(k.no?'<div class="off">'+(k.s==='off'?'Off':'')+'</div>':'<button class="add" data-b="'+h+'|'+t.id+'" aria-label="Book '+esc(t.trainer)+' at '+hl(h)+'">+</button>'):'')+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div>'+
+  (D.midday?'<p style="margin-top:10px;font-size:14px;color:var(--ink-2)">From '+day(D.midday.since)+', group sessions between '+hl(D.midday.from)+' and '+hl(D.midday.to)+' take '+D.midday.seats+' people. All other hours take 3.</p>':'')}
+
+/* ---------- team ---------- */
+function vTeam(){return '<div class="h"><h2>Trainers and front desk</h2><small>App messages show on their Today screen</small></div><div class="card">'+D.trainers.concat([{id:'romy',trainer:D.desk,phone:'',desk:1}]).map(function(t){var td=t.desk?[]:D.sess.filter(function(s){return s.trainer===t.trainer&&s.day===D.today});
+   return '<div class="row"><div class="m"><b>'+esc(t.trainer)+'</b><span>'+(t.desk?'Front desk: payments and packages':works(t,D.today)?td.length+' sessions today'+(td.length?': '+td.map(function(s){return hl(s.start)}).join(', '):''):'Off today')+'</span></div>'+(t.phone?'<a class="btn sm wa" target="_blank" rel="noopener" href="'+wa(t.phone)+'">WhatsApp</a>':'')+'<button class="btn sm sec" data-m="'+t.id+'">Message in app</button></div>'}).join('')+'</div>'+
+  (D.me.role==='owner'?'<div class="h"><h2>Sales person link</h2><small>Only you see this</small></div><div class="box"><p style="font-size:15px;color:var(--ink-2)">'+(D.sales&&D.sales.active?'<b>'+esc(D.sales.name)+'</b> has a link. Making a new one turns the old one off.':'Nobody has a sales link yet.')+' It opens this page only: no money pages, no medical notes, no staff app.</p><label for="sn">Her name</label><input id="sn" autocomplete="off" value="'+esc(D.sales?D.sales.name:'')+'"><div class="acts" style="margin-top:12px"><button class="btn" id="mk">Create her link</button>'+(D.sales&&D.sales.active?'<button class="btn bad" id="offS">Turn her link off</button>':'')+'</div><div id="lk"></div></div>':'')}
+
+/* ---------- offers ---------- */
+function vOffers(){var o=D.offers,off=function(v,p){return Math.round(v*(100-p)/100)},T=o.types,B=function(t,b){return '<div class="h"><h2>'+t+'</h2></div>'+b};
+  var tab=function(L){return '<div class="card scroll"><table><thead><tr><th>Package</th><th>1 month</th><th>3 months, '+o.m3+'% off</th><th>6 months, '+o.m6+'% off</th></tr></thead><tbody>'+L.map(function(t){return '<tr><td><b>'+t.kind+', '+t.n+' sessions a month</b></td><td>'+money(t.price)+'</td><td>'+(t.n>=8?money(off(t.price*3,o.m3))+'<small>instead of '+money(t.price*3)+'</small>':'')+'</td><td>'+(t.n>=8?money(off(t.price*6,o.m6))+'<small>instead of '+money(t.price*6)+'</small>':'')+'</td></tr>'}).join('')+'</tbody></table></div>'};
+  return (o.live?'':'<div class="note w">These offers start on 1 January 2027.</div>')+B('Prices per person',tab(T.filter(function(t){return !t.midday})))+
+   B('Midday with a friend, 12 PM to 4 PM','<div class="card scroll"><table><thead><tr><th>Package</th><th>1 month, 30% off</th><th>6 months, 40% off</th></tr></thead><tbody>'+T.filter(function(t){return t.midday}).map(function(t){return '<tr><td><b>1:4, '+t.n+' sessions a month</b><small>each person pays</small></td><td>'+money(t.price)+'</td><td>'+money(Math.round(t.price*6*.857143))+'</td></tr>'}).join('')+'</tbody></table></div>')+
+   B('Rules to say before they pay','<div class="box" style="font-size:15.5px"><ul style="padding-left:18px;display:grid;gap:7px"><li>3 and 6 months are one payment.</li><li>3 months: freeze up to 2 weeks in total, finished within 3 and a half months.</li><li>6 months: freeze up to 4 weeks in total, finished within 7 months.</li><li>Midday: two friends sign up together, same days and same hour. Someone alone gets it only if you place them in a midday session that already has people.</li><li>Midday packages work between 12 PM and 4 PM only.</li><li>The first trial is free, once per person.</li><li>These offers are for training, not for physiotherapy.</li></ul></div>')+
+   '<p style="font-size:14.5px;color:var(--ink-2)">When someone buys, '+esc(D.desk)+' takes the payment and creates the package. It then shows here on the lead by itself.</p>'}
+
+/* ---------- WhatsApp messages ---------- */
+var MSG={hello:['First message','مرحبا {n}، معك {me} من Wellbe Health Center ببصاليم 👋\nوصلني طلبك للتدريب. السيشن الأولى مجانية، مع مدرب ومجموعة صغيرة من 3 أشخاص بس.\nأي وقت بيناسبك أكتر: الصبح، الظهر أو بعد الـ 4؟','Hi {n}, this is {me} from Wellbe Health Center in Bsalim 👋\nI got your request to train. Your first session is free, with a coach and a small group of 3 people only.\nWhich time suits you best: morning, midday or after 4 PM?'],
+ confirm:['Trial confirmed','مرحبا {n}، تأكدت السيشن المجانية: {when} مع {tr} ✅\n\nجيب معك: تياب مريحة، حذاء رياضي، مي ومنشفة.\nالموقع: {map}\n\nإذا تغيّر شي خبرني هون.','{n}, your free session is confirmed: {when} with {tr} ✅\n\nBring: comfortable clothes, training shoes, water and a towel.\nLocation: {map}\n\nIf anything changes, tell me here.'],
+ remind:['Reminder','مرحبا {n}، تذكير بالسيشن المجانية: {when} مع {tr}.\nالمحل محجوز إلك. أكّدلي بـ "إيه" لو سمحت 🙏\n{map}','Hi {n}, a reminder of your free session: {when} with {tr}.\nThe spot is held for you. Please reply "yes" to confirm 🙏\n{map}'],
+ missed:['Missed the trial','مرحبا {n}، ما لحقنا نشوفك بالسيشن. ولا يهمك، بتصير.\nمحلك المجاني بعده موجود. أي يوم بيناسبك هالأسبوع؟','Hi {n}, we missed you at the session. No worries, it happens.\nYour free spot is still there. Which day suits you this week?'],
+ after:['After the trial','مرحبا {n}، كيف كانت السيشن مع {tr}؟ 💪\nفيني إحجزلك نفس الوقت كل أسبوع. {offer}\nشو بيناسبك؟','Hi {n}, how was the session with {tr}? 💪\nI can hold the same time for you every week. {offer}\nWhat suits you?'],
+ again:['Follow up','مرحبا {n}، معك {me} من Wellbe. بعدك مهتم بالتدريب؟\nفيني إحجزلك سيشن مجانية هالأسبوع، بس قلّي أي يوم.','Hi {n}, this is {me} from Wellbe. Are you still interested in training?\nI can book your free session this week, just tell me which day.']};
+function defMsg(l){return l.stage==='booked'&&l.trial?'remind':l.stage==='missed'?'missed':l.stage==='came'?'after':l.last?'again':'hello'}
+function text(k,l){var o=D.offers,ar=LANG==='ar',t=l.trial||{},p12=200,x=o.types.filter(function(t){return t.kind==='1:3'&&!t.midday&&t.n===12})[0];if(x)p12=x.price;
+  var dn=t.day?WB.dOf(t.day).toLocaleDateString(ar?'ar-LB-u-nu-latn':'en-GB',{weekday:'long',day:'numeric',month:'long'}):'',when=t.day?dn+(ar?' الساعة ':' at ')+(ar?((+t.start.slice(0,2)%12||12)+(t.start.slice(3)==='00'?'':':'+t.start.slice(3))+(+t.start.slice(0,2)<12?' الصبح':' بعد الظهر')):hl(t.start)):'';
+  var off=o.live||D.today>='2026-12-31'?(ar?'12 سيشن بالشهر بـ $'+p12+'، وعلى 3 أشهر بتوفر '+o.m3+'% وعلى 6 أشهر '+o.m6+'%.':'12 sessions a month are $'+p12+'. With 3 months you save '+o.m3+'%, with 6 months '+o.m6+'%.'):(ar?'12 سيشن بالشهر بـ $'+p12+'.':'12 sessions a month are $'+p12+'.');
+  return MSG[k][ar?1:2].replace(/{n}/g,first(l.name)).replace(/{me}/g,first(D.me.name)).replace(/{when}/g,when).replace(/{tr}/g,t.trainer||(ar?'المدرب':'the coach')).replace(/{map}/g,D.maps).replace(/{offer}/g,off)}
+
+/* ---------- sheets ---------- */
+function sheet(t,b){$('#sheet').innerHTML='<div class="sheet" role="dialog" aria-modal="true" aria-label="'+esc(t)+'"><div><div class="sh"><h2>'+esc(t)+'</h2><button class="x" id="cl" aria-label="Close">×</button></div>'+b+'</div></div>';document.body.style.overflow='hidden';$('#cl').onclick=close;$('.sheet').onclick=function(e){if(e.target===this)close()};$('#cl').focus()}
+function close(){$('#sheet').innerHTML='';document.body.style.overflow='';OPEN=null}
+document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
+
+function leadSheet(id){var l=lead(id);if(!l)return;OPEN=id;var fut=l.trial&&!l.trial.att&&at(l.trial.day,l.trial.start)>now(),past=l.trial&&!fut&&l.trial.day>=plus(-14),avail=l.pkgs.filter(function(p){return p.status==='Active'&&p.left>0&&/1:[13]/.test(p.kind)}),ph=l.phone.replace(/[^\d+]/g,'');
+  var ks=Object.keys(MSG).filter(function(k){return !/confirm|remind/.test(k)||fut});
+  var tl=l.log.map(function(g){return '<li><b>'+esc({call:'Call',whatsapp:'WhatsApp',note:'Note',book:'Booking',lost:'Lost',reopen:'Reopened',trial:'Trial',cancel:'Trial'}[g.kind]||g.kind)+(g.out?': '+esc(g.out):'')+'</b>'+(g.note?'<div>'+esc(g.note)+'</div>':'')+'<small>'+esc(g.by||'')+' · '+new Date(g.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'</small></li>'}).join('');
+  sheet(l.name,'<div style="display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap">'+pill(l)+'<span>'+esc(l.phone)+'</span>'+(l.follow?'<span class="'+(l.follow<=D.today?'late':'')+'">Follow up '+day(l.follow)+'</span>':'')+'</div>'+
+   (l.stage==='lost'?'<div class="note w">Lost'+(l.lost?': '+esc(l.lost):'')+'</div><button class="btn sec" id="re" style="margin-bottom:12px">Put back on the list</button>':'')+
+   '<div class="box"><h3>Contact</h3><div class="two"><select id="mk" aria-label="Message">'+ks.map(function(k){return '<option value="'+k+'"'+(k===defMsg(l)?' selected':'')+'>'+MSG[k][0]+'</option>'}).join('')+'</select><select id="lg" aria-label="Language"><option value="ar"'+(LANG==='ar'?' selected':'')+'>Arabic</option><option value="en"'+(LANG==='en'?' selected':'')+'>English</option></select></div><div class="msg" id="mt" dir="auto"></div><div class="acts"><a class="btn wa" id="goW" target="_blank" rel="noopener">Open WhatsApp</a><a class="btn sec" id="goC" href="tel:'+esc(ph)+'">Call</a></div></div>'+
+   '<div class="box"><h3>What happened</h3><div class="two"><select id="lk" aria-label="How"><option value="whatsapp">WhatsApp</option><option value="call">Call</option><option value="note">Note only</option></select><select id="lo" aria-label="Result"><option value="">Pick the result</option>'+OUT.map(function(o){return '<option>'+o+'</option>'}).join('')+'</select></div><label for="ln">Note</label><textarea id="ln" placeholder="What they said"></textarea><span class="lab">Next follow up</span><div class="chips">'+[['Tomorrow',1],['3 days',3],['1 week',7],['1 month',30]].map(function(x){return '<button class="chip" data-n="'+plus(x[1])+'" aria-pressed="false">'+x[0]+'</button>'}).join('')+'</div><input type="date" id="lf" aria-label="Follow up date" min="'+D.today+'" style="margin-top:8px"><button class="btn" id="sv" style="width:100%;margin-top:12px">Save</button></div>'+
+   '<div class="box"><h3>Free trial</h3>'+(l.trial?'<p>'+day(l.trial.day)+' at '+hl(l.trial.start)+' with '+esc(l.trial.trainer)+(l.trial.att?' · <b>'+(l.trial.att==='Present'?'Came':esc(l.trial.att))+'</b>':'')+'</p>':'<p style="color:var(--ink-2)">'+(l.wantDay?'Asked for '+day(l.wantDay)+' '+esc(l.wantTime)+'. ':'')+'Not booked yet.</p>')+'<div class="acts" style="margin-top:10px">'+
+     (l.stage==='came'||l.stage==='paid'?'':'<button class="btn" id="bk">'+(fut?'Move the trial':'Book the trial')+'</button>')+(fut?'<button class="btn bad" id="ub">Cancel the trial</button>':'')+(past?'<button class="btn sec" data-at="Present">Came</button><button class="btn sec" data-at="No Show">No show</button>':'')+'</div></div>'+
+   '<div class="box"><h3>Packages</h3>'+(l.pkgs.length?l.pkgs.slice().reverse().map(function(p){return '<div style="padding:7px 0"><b>'+esc(p.type)+'</b><div style="font-size:15px;color:var(--ink-2)">'+money(p.price)+(p.price>p.paid?' · <span class="late">'+money(p.price-p.paid)+' not paid</span>':' · paid')+' · '+p.used+' of '+p.total+' done · '+day(p.start)+' to '+day(p.end)+'</div></div>'}).join('')+(l.next?'<p style="font-size:15px">Next session '+day(l.next.day)+' at '+hl(l.next.start)+' with '+esc(l.next.trainer)+'</p>':''):'<p style="color:var(--ink-2)">No package yet. '+esc(D.desk)+' creates it when they pay.</p>')+(avail.length?'<button class="btn sec" id="bp" style="margin-top:8px">Book a session on the package</button>':'')+'</div>'+
+   '<div class="box"><h3>About</h3><dl><dt>Source</dt><dd>'+esc(src(l))+', '+day(l.day)+'</dd>'+[['Goal',why(l)],['Trained before',l.trained],['Stopped because',l.stopped],['Injuries',l.injuries],['Email',l.email],['Notes',l.notes]].map(function(x){return x[1]?'<dt>'+x[0]+'</dt><dd>'+esc(x[1])+'</dd>':''}).join('')+'</dl></div>'+
+   (tl?'<div class="box"><h3>History</h3><ul class="log">'+tl+'</ul></div>':'')+(l.stage!=='lost'&&l.stage!=='paid'&&!fut?'<div class="box"><h3>Not coming?</h3><div class="two"><select id="lr" aria-label="Reason"><option value="">Pick the reason</option>'+LOST.map(function(o){return '<option>'+o+'</option>'}).join('')+'</select><button class="btn bad" id="lz">Mark as lost</button></div></div>':''));
+  var paint=function(){LANG=$('#lg').value;WB.store('wb_sales_lang',LANG);var m=text($('#mk').value,l);$('#mt').textContent=m;$('#goW').href=wa(l.phone,m)};$('#mk').onchange=$('#lg').onchange=paint;paint();
+  $('#goW').onclick=function(){$('#lk').value='whatsapp'};$('#goC').onclick=function(){$('#lk').value='call'};
+  $$('[data-n]').forEach(function(b){b.onclick=function(){$('#lf').value=b.dataset.n;$$('[data-n]').forEach(function(x){x.setAttribute('aria-pressed',x===b)})}});$('#lf').oninput=function(){$$('[data-n]').forEach(function(x){x.setAttribute('aria-pressed','false')})};
+  var re=function(){leadSheet(id)},go=function(b,d,m){b.disabled=true;return act(Object.assign({id:id},d),m).then(re,function(){b.disabled=false})};
+  $('#sv').onclick=function(){var k=$('#lk').value,o=$('#lo').value,n=$('#ln').value.trim(),f=$('#lf').value;if(!o&&!n){toast('Pick the result or write a note');return}if(!f&&l.stage!=='paid'&&l.stage!=='lost'&&!fut){toast('Pick the next follow up date');return}go(this,{act:'log',kind:k,out:o,note:n,follow:f},'Saved')};
+  if($('#re'))$('#re').onclick=function(){go(this,{act:'reopen'},'Back on the list')};
+  if($('#bk'))$('#bk').onclick=function(){bookSheet({lead:id})};if($('#bp'))$('#bp').onclick=function(){bookSheet({lead:id,pkg:avail[0].id})};
+  if($('#ub'))$('#ub').onclick=function(){go(this,{act:'unbook'},'Trial cancelled, the trainer was told').then(function(){load(1)})};
+  $$('[data-at]').forEach(function(b){b.onclick=function(){go(b,{act:'att',att:b.dataset.at},'Saved')}});
+  if($('#lz'))$('#lz').onclick=function(){var r=$('#lr').value;if(!r){toast('Pick the reason');return}go(this,{act:'lost',reason:r},'Marked as lost')}}
+
+function bookSheet(o){OPEN='book';var S={lead:o.lead||'',pkg:o.pkg||'',d:o.d||(works({},plus(1))?plus(1):plus(2)),t:o.t||'',tr:o.tr||''};
+  var can=D.leads.filter(function(l){return l.stage!=='paid'&&l.stage!=='came'&&l.stage!=='lost'||l.pkgs.some(function(p){return p.status==='Active'&&p.left>0})||l.id===S.lead}).sort(function(a,b){return a.name<b.name?-1:1});
+  sheet('Book a session','<label for="bl" style="margin-top:0">Lead</label><select id="bl"><option value="">Pick the lead</option>'+can.map(function(l){return '<option value="'+esc(l.id)+'">'+esc(l.name)+' ('+ST[l.stage]+')</option>'}).join('')+'</select><label for="bw">For</label><select id="bw"></select><div class="two"><div><label for="bd">Day</label><input type="date" id="bd" min="'+D.today+'" max="'+plus(28)+'"></div><div><label for="bt">Trainer</label><select id="bt"><option value="">Any trainer</option>'+D.trainers.map(function(t){return '<option value="'+t.id+'">'+esc(t.trainer)+'</option>'}).join('')+'</select></div></div><span class="lab">Hour</span><div id="bh"></div><button class="btn" id="bg" style="width:100%;margin-top:16px">Book</button>');
+  $('#bl').value=S.lead;$('#bd').value=S.d;$('#bt').value=S.tr;var kind='1:3';
+  var what=function(){var l=lead($('#bl').value),h='';if(l){if(l.stage!=='paid'&&l.stage!=='came')h+='<option value="">Free trial</option>';l.pkgs.forEach(function(p){if(p.status==='Active'&&p.left>0&&/1:[13]/.test(p.kind))h+='<option value="'+esc(p.id)+'">'+esc(p.type)+' ('+p.left+' left)</option>'})}$('#bw').innerHTML=h||'<option value="">'+(l?'Nothing to book: sell a package first':'Free trial')+'</option>';if(S.pkg)$('#bw').value=S.pkg;S.pkg=''};
+  var paint=function(){var l=lead($('#bl').value),p=l&&l.pkgs.filter(function(x){return x.id===$('#bw').value})[0];kind=p?p.kind:'1:3';S.d=$('#bd').value;S.tr=$('#bt').value;
+    var T=D.trainers.filter(function(t){return !S.tr||t.id===S.tr}),ok=0;
+    $('#bh').innerHTML=S.d?T.map(function(t){return works(t,S.d)?'<div style="margin-bottom:12px"><b style="font-size:15px">'+esc(t.trainer)+'</b><div class="hrs" style="margin-top:5px">'+hours().map(function(h){var k=slot(t,S.d,h,kind);if(!k.no)ok++;return '<button class="hr" data-h="'+h+'|'+t.id+'" aria-pressed="'+(S.t===h&&S.pt===t.id)+'"'+(k.no?' disabled':'')+'>'+hl(h)+'<small>'+(k.g?k.s+' in':k.s)+'</small></button>'}).join('')+'</div></div>':'<p style="color:var(--ink-2);margin-bottom:10px">'+esc(t.trainer)+' is off that day.</p>'}).join(''):'';
+    $$('[data-h]').forEach(function(b){b.onclick=function(){var x=b.dataset.h.split('|');S.t=x[0];S.pt=x[1];paint()}})};
+  if(o.t)S.pt=o.tr;what();paint();$('#bl').onchange=function(){what();paint()};$('#bw').onchange=paint;$('#bd').onchange=$('#bt').onchange=function(){S.t='';paint()};
+  $('#bg').onclick=function(){var id=$('#bl').value,b=this;if(!id){toast('Pick the lead');return}if(!S.t||!S.pt){toast('Pick the hour');return}b.disabled=true;var pkg=$('#bw').value;
+    act({act:'book',id:id,pkg:pkg,date:S.d,time:S.t,trainer:S.pt}).then(function(j){var l=j.lead,tr=D.trainers.filter(function(t){return t.id===S.pt})[0].trainer;load(1);
+      var m=pkg?'Hi '+first(l.name)+', your session is booked: '+day(S.d)+' at '+hl(S.t)+' with '+tr+'.':text('confirm',l);
+      sheet('Booked','<div class="note">'+esc(l.name)+', '+day(S.d)+' at '+hl(S.t)+' with '+esc(tr)+'. '+esc(tr)+' was told in the app.</div><p>Send the confirmation:</p><div class="msg" dir="auto">'+esc(m)+'</div><div class="acts"><a class="btn wa" target="_blank" rel="noopener" href="'+wa(l.phone,m)+'">Send on WhatsApp</a><button class="btn sec" id="ok">Done</button></div>');$('#ok').onclick=close},function(){b.disabled=false})}}
+
+function addSheet(){sheet('Add a lead','<label for="an" style="margin-top:0">Name</label><input id="an" autocomplete="off"><label for="ap">Phone</label><input id="ap" type="tel" placeholder="70 123 456"><label for="as">Where they came from</label><select id="as"><option>Instagram message</option><option>WhatsApp</option><option>Walk in</option><option>Friend of a client</option><option>Phone call</option><option>University</option><option>Other</option></select><label for="ao">What they want</label><textarea id="ao"></textarea><button class="btn" id="ag" style="width:100%;margin-top:14px">Add</button>');
+  $('#ag').onclick=function(){var b=this;b.disabled=true;act({act:'add',name:$('#an').value.trim(),phone:$('#ap').value.trim(),source:$('#as').value,note:$('#ao').value.trim()},'Added').then(function(j){leadSheet(j.lead.id)},function(){b.disabled=false})}}
+function msgSheet(id){var t=id==='romy'?D.desk:D.trainers.filter(function(x){return x.id===id})[0].trainer;sheet('Message '+t,'<label for="mm" style="margin-top:0">Message</label><textarea id="mm"></textarea><p style="font-size:14px;color:var(--ink-2);margin-top:8px">It shows on the Today screen of the staff app. They cannot reply there: ask them to answer you on WhatsApp.</p><button class="btn" id="ms" style="width:100%;margin-top:14px">Send</button>');
+  $('#ms').onclick=function(){var b=this;b.disabled=true;act({act:'msg',to:id,note:$('#mm').value.trim()},'Sent to '+t).then(close,function(){b.disabled=false})}}
+
+/* ---------- shell ---------- */
+function render(){var g=todo(),n=g.trial.length+g.new.length+g.due.length;
+  $('#nav').innerHTML=[['today','Today'],['leads','Leads'],['cal','Schedule'],['team','Team'],['offers','Offers']].map(function(x){return '<button data-v="'+x[0]+'"'+(VIEW===x[0]?' aria-current="page"':'')+'>'+x[1]+(x[0]==='today'&&n?'<i>'+n+'</i>':'')+'</button>'}).join('');
+  var sx=$$('.scroll').map(function(e){return e.scrollLeft}),foc=document.activeElement&&document.activeElement.id==='q';
+  $('#app').innerHTML={today:vToday,leads:vLeads,cal:vCal,team:vTeam,offers:vOffers}[VIEW]();$$('.scroll').forEach(function(e,i){e.scrollLeft=sx[i]||0});
+  $$('[data-v]').forEach(function(b){b.onclick=function(){VIEW=b.dataset.v;render();scrollTo(0,0)}});bind();
+  if($('#q')){$('#q').oninput=function(){F.q=this.value;$('#tb').innerHTML=rows();bind()};if(foc){$('#q').focus();$('#q').setSelectionRange(99,99)}}
+  if($('#addL'))$('#addL').onclick=addSheet;$$('[data-f]').forEach(function(b){b.onclick=function(){F.stage=b.dataset.f;render()}});
+  $$('[data-d]').forEach(function(b){b.onclick=function(){CAL=b.dataset.d;render()}});$$('[data-b]').forEach(function(b){b.onclick=function(){var x=b.dataset.b.split('|');bookSheet({d:CAL,t:x[0],tr:x[1]})}});
+  $$('[data-m]').forEach(function(b){b.onclick=function(){msgSheet(b.dataset.m)}});
+  $$('#app [data-att]').forEach(function(b){b.onclick=function(){b.disabled=true;act({act:'att',id:b.dataset.id,att:b.dataset.att},'Saved').catch(function(){b.disabled=false})}});
+  if($('#mk')&&VIEW==='team'){$('#mk').onclick=function(){var nm=$('#sn').value.trim(),b=this;if(!nm){toast('Write her name first');return}b.disabled=true;api('app_sales_do',{act:'link',name:nm}).then(function(j){var u=location.origin+location.pathname+'#k='+j.key;$('#lk').innerHTML='<div class="note" style="margin-top:12px;overflow-wrap:anywhere">'+esc(u)+'</div><p style="font-size:14px;color:var(--ink-2);margin-bottom:8px">Send it to her only. It is shown once.</p><button class="btn sec" id="cp">Copy the link</button>';$('#cp').onclick=function(){navigator.clipboard.writeText(u).then(function(){toast('Copied')},function(){toast('Press and hold the link to copy it')})}},function(e){toast(e.message);b.disabled=false})};
+    if($('#offS'))$('#offS').onclick=function(){if(this.dataset.s){api('app_sales_do',{act:'off'}).then(function(){toast('Her link is off');load()},function(e){toast(e.message)})}else{this.dataset.s=1;this.textContent='Tap again to turn it off'}}}}
+function bind(){$$('#app [data-l]').forEach(function(b){if(b.tagName!=='TD')b.onclick=function(){leadSheet(b.dataset.l)}})}
+setInterval(function(){if(D&&!OPEN&&!$('.sheet')&&!document.hidden&&VIEW!=='team')load(1)},120000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&D&&!$('.sheet')&&VIEW!=='team')load(1)});
+load();
+</script>
+</body>
+</html>
